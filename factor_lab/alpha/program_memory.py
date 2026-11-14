@@ -1,4 +1,4 @@
-"""Program state memory for the v3 protocol.
+"""Program state memory for the program protocol.
 
 The unit of memory is the program, not the campaign.  State is compact,
 structured and append-oriented: hypotheses, experiment decisions, posterior,
@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from factor_lab.alpha.v3.store import load_program_charter, load_program_state, save_program_state
+from factor_lab.alpha.program_store import load_program_charter, load_program_state, save_program_state
 from factor_lab.core import config
 
 

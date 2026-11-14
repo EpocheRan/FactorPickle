@@ -20,7 +20,6 @@ from factor_lab.alpha.factor_library import (
     write_factor_artifact,
 )
 from factor_lab.alpha.memory import AlphaMemory, make_edge_card
-from factor_lab.alpha.pipeline import run_research_cycle
 from factor_lab.alpha.supervisor import Supervisor
 from factor_lab.alpha.team import bootstrap_plan, session_brief, validate_roster
 from factor_lab.alpha.team.behavior import list_behaviors, load_behavior, verify_behaviors
@@ -280,36 +279,6 @@ def test_risk_controller_exposure_and_drawdown() -> None:
     assert controller.drawdown_target(0.20) == 0.0
 
 
-def test_end_to_end_research_cycle(tmp_path) -> None:
-    context = _context()
-    dataset = _dataset(context)
-    artifact = write_factor_artifact(
-        factor_id="close_rank_cycle",
-        family="price",
-        expression="rank(close)",
-        spec={"data_contract": {"fields": ["close"]}},
-        library_root=tmp_path / "factors",
-    )
-    controller = CampaignController(tmp_path / "campaigns")
-    campaign = controller.create_synthetic("e2e", max_rounds=2)
-    payload = run_research_cycle(
-        campaign["campaign_id"],
-        artifact,
-        dataset,
-        supervisor=Supervisor(controller),
-        memory=AlphaMemory(tmp_path / "memory"),
-        protocol_context={"agents": ["factor-builder"], "team_tasks": ["task-20"], "protocol": "pre_registered"},
-    )
-    assert payload["schema"] == "factor_lab.alpha.research_cycle.v1"
-    assert payload["round"]["agents"] == ["factor-builder"]
-    assert payload["round"]["team_tasks"] == ["task-20"]
-    assert payload["round"]["round_number"] == 1
-    assert payload["edge_card"]["factor_ref"]["factor_id"] == "close_rank_cycle"
-    assert payload["edge_card"]["status"] in {"research", "killed"}
-    assert payload["memory"]["n_attempts"] >= 1
-    assert controller.load(campaign["campaign_id"])["n_rounds"] == 1
-
-
 def test_campaign_round_records_team_provenance(tmp_path) -> None:
     controller = CampaignController(tmp_path / "campaigns")
     campaign = controller.create("provenance", max_rounds=2)
@@ -388,7 +357,7 @@ def test_agent_guidance_requires_team_campaign_protocol() -> None:
     """The binding guidance must not silently regress to Lead-only campaigns."""
     agents = Path("AGENTS.md").read_text(encoding="utf-8")
     assert "Campaign protocol (mandatory" in agents
-    assert "alpha-campaign-v2" in agents
+    assert "alpha-program" in agents
     assert "delegate model-facing work" in agents
     assert "Web Gateway" in agents
     assert "ML Planner" in agents

@@ -5,7 +5,6 @@ from __future__ import annotations
 import pytest
 
 from factor_lab.alpha.gates import default_policy_path, load_gate_policy
-from factor_lab.alpha.pipeline import VERDICT_TO_ATTEMPT, card_status_for_verdict
 from factor_lab.alpha.research_runtime import evidence_status, explain_result, policy_warnings
 from factor_lab.core import config
 
@@ -93,13 +92,6 @@ def test_capacity_is_warning_only() -> None:
         assert not any("capacity" in reason for reason in explained["reasons"])
     assert any("capacity" in caveat for caveat in explain_result({"metrics": PASS_METRICS})["caveats"])
 
-
-def test_verdict_to_card_and_attempt_status() -> None:
-    assert card_status_for_verdict("pass") == "research"
-    assert card_status_for_verdict("fail") == "killed"
-    assert card_status_for_verdict("insufficient_evidence") == "parked"
-    assert card_status_for_verdict("anything-else") == "parked"
-    assert VERDICT_TO_ATTEMPT["insufficient_evidence"] == "insufficient_evidence"
 
 def test_confirm_marks_insufficient_evidence_as_parked(tmp_path, monkeypatch) -> None:
     """Holdout confirmation must not turn null metrics into pass or kill."""

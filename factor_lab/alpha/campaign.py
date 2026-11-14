@@ -63,20 +63,12 @@ class CampaignController:
         (directory / "rounds").mkdir()
         record = {
             "schema": CAMPAIGN_SCHEMA,
-            "protocol_version": "alpha-campaign-v2",
+            "protocol_version": "alpha-program",
             "campaign_id": campaign_id,
             "objective": str(objective),
             "max_rounds": int(max_rounds),
             "budget": budget,
             "used_budget": 0.0,
-            "full_team_protocol": True,
-            "protocol_requirements": {
-                "model_facing_roles_per_campaign": ["web-gateway", "pathfinder", "ml-planner", "factor-builder"],
-                "fresh_task_ids": True,
-                "campaign_scoped_outputs": True,
-                "pathfinder_rejudgment": True,
-                "max_candidates_per_campaign": 2,
-            },
             "parent_campaign_ids": list(prior_campaign_ids or []),
             "research_memory": True,
             "state": "running",
@@ -93,15 +85,6 @@ class CampaignController:
             list(prior_campaign_ids or []),
             budget_chars=int(context_budget_chars),
         )
-        return record
-
-    def create_synthetic(self, objective: str, *, max_rounds: int = 5, budget: float | None = None, campaign_id: str | None = None) -> dict[str, Any]:
-        """Create a synthetic fixture campaign; never valid as research."""
-        record = self.create(objective, max_rounds=max_rounds, budget=budget, campaign_id=campaign_id)
-        record["full_team_protocol"] = False
-        record["synthetic_fixture"] = True
-        record["research_memory"] = False
-        write_json_atomic(self._path(record["campaign_id"]) / "campaign.json", record)
         return record
 
     def _path(self, campaign_id: str) -> Path:

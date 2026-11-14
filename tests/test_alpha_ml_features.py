@@ -110,21 +110,3 @@ def test_ml_accepts_expanded_valuation_and_reference_fields() -> None:
         available_fields=["dividend_yield", "ev_ebit", "list_days", "index_weight_000300"],
     )
     assert report["features"] == ["dividend_yield", "ev_ebit", "list_days", "index_weight_000300"]
-
-
-def test_pathfinder_prefers_multi_factor_when_evidence_is_saturated() -> None:
-    import json
-    from pathlib import Path
-
-    from factor_lab.alpha.team.behavior import load_behavior
-
-    pathfinder = load_behavior("pathfinder")
-    assert "Multi-factor bias" in pathfinder["system_prompt"]
-    assert "equal-weight rank composite" in pathfinder["system_prompt"]
-    for field in ("candidate_mode", "components", "combination_rule", "multi_factor_rationale"):
-        assert field in pathfinder["contract"]["outputs"]
-    assert any(item["id"] == "PF-005" for item in pathfinder["evals"])
-    roles = json.loads(Path("factor_lab/alpha/team/roles.json").read_text(encoding="utf-8"))
-    policy = roles["campaign_protocol"]["pathfinder_policy"]
-    assert policy["component_range"] == [5, 8]
-    assert policy["combination_rule"] == "equal_weight_rank_composite"

@@ -1,11 +1,11 @@
-"""Program scorecard for v3 incentives and acceptance."""
+"""Program scorecard for program incentives and acceptance."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from factor_lab.alpha.v3.memory import build_program_context
-from factor_lab.alpha.v3.store import load_program_charter, load_program_state
+from factor_lab.alpha.program_memory import build_program_context
+from factor_lab.alpha.program_store import load_program_charter, load_program_state
 
 
 def program_scorecard(program_id: str) -> dict[str, Any]:

@@ -165,7 +165,7 @@ def session_brief() -> dict[str, Any]:
                 )
     programs = []
     try:
-        from factor_lab.alpha.v3.store import list_programs
+        from factor_lab.alpha.program_store import list_programs
 
         programs = [
             {
@@ -175,7 +175,7 @@ def session_brief() -> dict[str, Any]:
             }
             for row in list_programs()
         ]
-    except Exception:  # noqa: BLE001 - optional v3 workspace
+    except Exception:  # noqa: BLE001 - optional program workspace
         programs = []
     return {
         "schema": "factor_lab.alpha.session_brief.v1",

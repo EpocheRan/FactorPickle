@@ -1,4 +1,4 @@
-"""Persistence helpers for the v3 program/experiment protocol."""
+"""Persistence helpers for the program/experiment protocol."""
 
 from __future__ import annotations
 
@@ -8,13 +8,13 @@ from pathlib import Path
 from typing import Any
 
 from factor_lab.alpha.campaign import default_campaign_root
-from factor_lab.alpha.v3.schemas import validate_artifact
+from factor_lab.alpha.program_schema import validate_artifact
 from factor_lab.core import config
 from factor_lab.core.store import write_json_atomic
 
 
-class V3StoreError(ValueError):
-    """Raised for malformed or missing v3 program artifacts."""
+class ProgramStoreError(ValueError):
+    """Raised for malformed or missing program artifacts."""
 
 
 def program_root() -> Path:
@@ -26,7 +26,7 @@ def program_root() -> Path:
 def program_dir(program_id: str) -> Path:
     safe = str(program_id or "").strip()
     if not safe or any(char not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_" for char in safe):
-        raise V3StoreError(f"invalid program_id: {program_id!r}")
+        raise ProgramStoreError(f"invalid program_id: {program_id!r}")
     return program_root() / safe
 
 
@@ -54,10 +54,10 @@ def _read(path: Path) -> dict[str, Any] | None:
 def save_program_charter(payload: dict[str, Any], *, root: str | Path | None = None) -> Path:
     program_id = str(payload.get("program_id") or "").strip()
     if not program_id:
-        raise V3StoreError("program_id is required")
+        raise ProgramStoreError("program_id is required")
     issues = validate_artifact("program_charter", payload)
     if issues:
-        raise V3StoreError("invalid program_charter: " + "; ".join(issues))
+        raise ProgramStoreError("invalid program_charter: " + "; ".join(issues))
     base = Path(root) if root is not None else program_root()
     directory = base / program_id
     directory.mkdir(parents=True, exist_ok=True)
@@ -71,10 +71,10 @@ def load_program_charter(program_id: str, *, root: str | Path | None = None) -> 
     path = base / str(program_id) / "program_charter.json"
     payload = _read(path)
     if payload is None:
-        raise V3StoreError(f"program charter not found: {path}")
+        raise ProgramStoreError(f"program charter not found: {path}")
     issues = validate_artifact("program_charter", payload)
     if issues:
-        raise V3StoreError("invalid program_charter: " + "; ".join(issues))
+        raise ProgramStoreError("invalid program_charter: " + "; ".join(issues))
     return payload
 
 
@@ -103,7 +103,7 @@ def load_program_state(program_id: str, *, root: str | Path | None = None) -> di
 def write_campaign_artifact(campaign_id: str, kind: str, payload: dict[str, Any]) -> Path:
     issues = validate_artifact(kind, payload)
     if issues:
-        raise V3StoreError(f"invalid {kind}: " + "; ".join(issues))
+        raise ProgramStoreError(f"invalid {kind}: " + "; ".join(issues))
     directory = campaign_team_dir(campaign_id)
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"{kind}.json"
@@ -118,7 +118,7 @@ def read_campaign_artifact(campaign_id: str, kind: str) -> dict[str, Any] | None
 def require_campaign_artifact(campaign_id: str, kind: str) -> dict[str, Any]:
     payload = read_campaign_artifact(campaign_id, kind)
     if payload is None:
-        raise V3StoreError(f"missing {kind}: {campaign_team_dir(campaign_id) / f'{kind}.json'}")
+        raise ProgramStoreError(f"missing {kind}: {campaign_team_dir(campaign_id) / f'{kind}.json'}")
     return payload
 
 

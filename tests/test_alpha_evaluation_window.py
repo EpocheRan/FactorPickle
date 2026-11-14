@@ -11,7 +11,6 @@ from factor_lab.alpha.data import AlphaDataset
 from factor_lab.alpha.evaluation import evaluate_expression
 from factor_lab.alpha.factor_library import write_factor_artifact
 from factor_lab.alpha.memory import AlphaMemory
-from factor_lab.alpha.pipeline import run_research_cycle
 from factor_lab.alpha.supervisor import Supervisor
 from factor_lab.alpha.universe import EVALUATION_UNIVERSE_SCHEMA, evaluation_universe_summary
 
@@ -106,63 +105,3 @@ def test_campaign_round_records_evaluation_universe(tmp_path) -> None:
     assert record["evaluation_universe"]["schema"] == EVALUATION_UNIVERSE_SCHEMA
     loaded = controller.rounds(campaign["campaign_id"])[0]
     assert loaded["evaluation_universe"]["kind"] == "custom_mask"
-
-
-def test_research_cycle_uses_history_for_warmup(tmp_path) -> None:
-    context = _context()
-    dataset = AlphaDataset(
-        context=context,
-        codes=list(context.close.columns),
-        start=str(context.close.index.min().date()),
-        end=str(context.close.index.max().date()),
-        warmup_days=120,
-        data_manifest={"fields": context.field_names, "codes": len(context.close.columns)},
-    )
-    eval_start = context.close.index[200]
-    segmented = dataset.segment(str(eval_start.date()), str(context.close.index.max().date()))
-    controller = CampaignController(tmp_path / "campaigns")
-    campaign = controller.create_synthetic("warmup", max_rounds=2)
-    artifact = write_factor_artifact(
-        factor_id="warmup_close",
-        family="test",
-        expression="rank(ts_mean(close, 60))",
-        spec={"data_contract": {"fields": ["close"]}},
-        library_root=tmp_path / "factors",
-    )
-    result = run_research_cycle(
-        campaign["campaign_id"],
-        artifact,
-        segmented,
-        horizon=5,
-        cost_bps=20.0,
-        supervisor=Supervisor(controller),
-        memory=AlphaMemory(tmp_path / "memory"),
-    )
-    assert result["research_result"]["metrics"]["coverage"] > 0.5
-    assert result["evaluation_universe"]["schema"] == EVALUATION_UNIVERSE_SCHEMA
-    assert result["round"]["evaluation_universe"]["kind"] == "full_panel"
-    assert result["round"]["research_result"]["evaluation_universe"]["kind"] == "full_panel"
-    assert result["long_only"]["size_screen_available"] is False
-    assert result["promotion"]["schema"] == "factor_lab.alpha.long_only_gate.v1"
-    assert result["round"]["promotion"]["verdict"] in {"pass", "fail", "insufficient_evidence"}
-
-
-def test_canonical_replication_grid_is_reproducible() -> None:
-    from factor_lab.alpha.replication import evaluate_long_only_grid, summarize_grid
-
-    context = _context()
-    mask = pd.DataFrame(True, index=context.close.index, columns=context.close.columns)
-    grid = evaluate_long_only_grid(
-        "rank(ts_mean(close, 20))",
-        context,
-        start=str(context.close.index[200].date()),
-        end=str(context.close.index.max().date()),
-        universe=mask,
-        size_universe=mask,
-        horizons=(20,),
-        windows={"pre": (str(context.close.index[200].date()), str(context.close.index[280].date()))},
-    )
-    assert grid["schema"] == "factor_lab.alpha.replication_grid.v1"
-    assert grid["long_only"]["20"]["size"]["n_dates"] >= 0
-    summary = summarize_grid(grid)
-    assert "20d_size" in summary["books"]

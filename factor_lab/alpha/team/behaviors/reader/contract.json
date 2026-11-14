@@ -30,11 +30,6 @@
     "candidate_generation",
     "candidate_promotion"
   ],
-  "required_when": [
-    "web_gateway_sources_gte_4",
-    "discovery_map_reader_required",
-    "unread_full_text_sources_nonempty"
-  ],
   "campaign_output": "team/reader_evidence.json",
   "stop_conditions": [
     "no_text",

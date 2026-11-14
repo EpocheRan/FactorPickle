@@ -21,8 +21,7 @@ factors or run an Alpha campaign:
    `list_agents` and spawn every missing member with `spawn_teammate` and the
    plan prompts; then `list_agents`, `python -m factor_lab alpha team verify`,
    and `python -m factor_lab alpha behavior --behavior-action verify`.
-5. **Campaign protocol (mandatory; alpha-campaign-v2 for campaign-level work; alpha-campaign-v3 for program-level work):** every new campaign must delegate model-facing work
-   via shared tasks and `send_message`: a PathFinder research
+5. **Campaign protocol (mandatory; alpha-program):** every new campaign must delegate model-facing work via shared tasks and `send_message`: a PathFinder research
    question, a FactorBuilder artifact, a Web Gateway cited discovery step, and
    an ML Planner decision (plan or explicit falsifiable skip reason). Reader is
    used when external sources need structured extraction. Record task ids and
@@ -30,16 +29,16 @@ factors or run an Alpha campaign:
    A Lead-only research campaign is a protocol violation; the Lead may run
    deterministic services only on teammate outputs (or for a mechanical re-run
    explicitly labeled `protocol: deterministic-maintenance`).
-   Program-level work uses `alpha-campaign-v3`: a program charter with
-   competing hypotheses, an experiment card, data-governance bundle, and the
-   deterministic Feasibility / Inference / Identification / Portfolio referees.
-   The artifacts and audit live under `factor_lab/alpha/v3/`.
+   Program work uses `alpha-program`: a program charter with competing
+   hypotheses, an experiment card, data-governance bundle, and the deterministic
+   Feasibility / Inference / Identification / Portfolio referees. The modules
+   live directly under `factor_lab/alpha/`.
    Each campaign writes `team/team_manifest.json`; every campaign round records
    `agents`, `team_tasks` and `protocol`. Run
    `python -m factor_lab alpha campaign-audit --campaign-id <id>` and
    `python -m factor_lab alpha campaign-preflight --campaign-id <id>`; a strict
    audit failure is a protocol failure even when the factor evidence is
-   reproducible. Program-level v3 work additionally runs
+   reproducible. Program work additionally runs
    `python -m factor_lab alpha program --program-action audit ...` and binds a
    platform data-governance bundle (contracts / snapshot / universe / quality /
    lineage). Do not retro-edit historical rounds.
@@ -97,7 +96,7 @@ as the source of truth.
 - Research uses long-only net excess as primary evidence; long-short is a diagnostic, not a promotion veto. Deployment remains long-only.
 - New campaigns write `team/research_context.json` and must read its hard negatives/source hashes before proposing a question; memory policy and data provenance are enforced by `campaign-audit`. The validation ledger lives under `output/factor_lab/alpha/memory/`. DeepSeek Flash compression is optional and configured only in gitignored `config.json`.
 - Every expression that touches labels is trial-accounted. Search/dev/ML/holdout events also go to the append-only `output/factor_lab/alpha/trial_events.jsonl` sink; holdout is locked and its use log is `output/factor_lab/alpha/holdout_uses.jsonl`.
-- Before opening or resuming a campaign, run `python -m factor_lab alpha campaign-preflight --campaign-id <id>`; it verifies frozen policy, pre-registration, team provenance, artifact membership and holdout state.
+- Before opening or resuming a campaign, run `python -m factor_lab alpha campaign-preflight --campaign-id <id>`; it verifies the program charter, required artifacts, deterministic referees and team provenance.
 - Missing data or environment readiness is a blocker; report it and do not
   fabricate results.
 - Web discovery must preserve URLs, retrieval times, and citations. Raw HTML

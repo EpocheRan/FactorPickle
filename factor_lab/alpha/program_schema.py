@@ -1,6 +1,6 @@
-"""Schemas for the program-level research protocol (alpha-program-v3).
+"""Schemas for the program-level research protocol (alpha-program).
 
-The v3 protocol separates five decisions:
+The program protocol separates five decisions:
 
 - feasibility: can this experiment answer the question?
 - identification: is the effect distinguishable from competing stories?
@@ -271,7 +271,7 @@ VALIDATORS = {
 
 def validate_artifact(kind: str, payload: dict[str, Any]) -> list[str]:
     if kind not in VALIDATORS:
-        return [f"unknown v3 artifact: {kind}"]
+        return [f"unknown program artifact: {kind}"]
     if not isinstance(payload, dict):
         return ["artifact must be an object"]
     return VALIDATORS[kind](payload)

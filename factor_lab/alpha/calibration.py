@@ -1,4 +1,4 @@
-"""Synthetic-world calibration for v3 referees.
+"""Synthetic-world calibration for program referees.
 
 Known-alpha worlds measure false rejection (ending B).  Null worlds measure
 false discovery (ending C).  The worlds are deterministic and hidden from the
@@ -13,8 +13,8 @@ from typing import Any
 
 import numpy as np
 
-from factor_lab.alpha.v3.referees import inference_referee, periods_per_year
-from factor_lab.alpha.v3.schemas import CALIBRATION_SCHEMA
+from factor_lab.alpha.referees import inference_referee, periods_per_year
+from factor_lab.alpha.program_schema import CALIBRATION_SCHEMA
 
 
 def synthetic_period_returns(

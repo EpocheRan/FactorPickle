@@ -28,7 +28,17 @@ factor_lab/alpha/
   discovery.py        Web Gateway discovery_map 校验与 Memory 写入
   deployability.py    long-only 可部署性（next-open / 成本 / 换手）
   allocator.py        单账户 baseline + validated active 权重 / risk controller
-  pipeline.py         Runner → Runtime → Evaluator → Memory → Campaign 闭环
+  program_schema.py   program / experiment / evidence artifact schema
+  program_store.py    program registry / state / campaign artifacts
+  referees.py         feasibility / inference / identification / portfolio / governance
+  program_replication.py hidden-partition replication
+  calibration.py      known-alpha / null synthetic worlds
+  program_memory.py   program state / compact context
+  program_pipeline.py deterministic artifact assembly
+  protocol_audit.py   program protocol audit
+  preflight.py        program preflight
+  program_scorecard.py program acceptance metrics
+  program_adapter.py  calibrated long-only period evidence
   roles.py            5 个 LLM 角色 + 确定性角色契约
   team/               DSH 可移植团队 roster / bootstrap / behavior / session brief
 ```
@@ -66,8 +76,14 @@ python -m factor_lab alpha trials
 # 版本化 Factor Library
 python -m factor_lab alpha library
 
-# Campaign
-python -m factor_lab alpha campaign --objective "研究应计" --max-rounds 5
+# Program protocol
+python -m factor_lab alpha program --program-action create --program-file program.json
+python -m factor_lab alpha program --program-action show --program-id PROG-...
+python -m factor_lab alpha program --program-action audit --program-id PROG-... --campaign-id CAMP-...
+python -m factor_lab alpha calibration
+
+# Campaign execution container
+python -m factor_lab alpha campaign --objective "研究应计" --program-id PROG-... --track discovery
 python -m factor_lab alpha campaign --campaign-id CAMP-...
 python -m factor_lab alpha campaign --campaign-id CAMP-... --round-file round.json
 
@@ -109,7 +125,8 @@ FactorBuilder
 Reader
 ```
 
-Runner、Research Runtime、Evaluator、Supervisor、Falsifier、Registrar、Allocator、ML Runtime 是确定性/工具层。
+Runner、Research Runtime、Evaluator、Supervisor、Falsifier、Registrar、Allocator、ML Runtime、
+DataGovernanceReferee、FeasibilityReferee、InferenceReferee、IdentificationReferee、PortfolioReferee 是确定性/工具层。
 
 ## 研究记忆闭环
 
@@ -143,7 +160,15 @@ output/factor_lab/factors/generated/<family>/<factor_id>/v1/
 - manifest 记录 `code_hash`、`data_contract`、`parent_version`
 - `search` 自动为 top candidate 写 artifact，Edge Card 记录 `factor_ref`
 
-## Campaign 控制
+## Program protocol
+
+`alpha-program` 是当前研究协议。Program 是推理与记忆单位，campaign 是执行容器。
+
+- `program_charter`：机制、H1/H2、3–5 个可检验含义、识别策略、停止规则
+- `experiment_card`：检验哪个 implication、rival、placebo、hidden replication、data-governance bundle
+- 确定性裁判：Feasibility / Inference / Identification / Portfolio / Data Governance
+- promotion 需要 clean identification、hidden replication、calibration pass；deployment 还需要组合级证据
+- 当前实现位于 `factor_lab/alpha/` 下的 `program_*` / `referees.py` / `calibration.py` / `protocol_audit.py` / `preflight.py`
 
 `CampaignController` 写：
 
@@ -157,6 +182,7 @@ output/factor_lab/alpha/campaigns/<campaign_id>/
 
 硬限制：
 
+- `alpha-program` protocol
 - `max_rounds`（1–20，默认 5）
 - budget
 - duplicate research

@@ -1,4 +1,4 @@
-"""Hidden-partition replication for the v3 protocol.
+"""Hidden-partition replication for the program protocol.
 
 The research agents may see the discovery/dev evidence.  This module evaluates
 a frozen candidate on a held-out partition and returns a structured replication
@@ -12,8 +12,8 @@ from typing import Any
 
 import numpy as np
 
-from factor_lab.alpha.v3.referees import block_bootstrap_ci
-from factor_lab.alpha.v3.schemas import REPLICATION_SCHEMA
+from factor_lab.alpha.referees import block_bootstrap_ci
+from factor_lab.alpha.program_schema import REPLICATION_SCHEMA
 
 
 def hidden_indices(n_periods: int, *, fraction: float = 0.25, seed: int = 20261114) -> list[int]:

@@ -112,53 +112,34 @@ Conversation-only changes are not binding.
 
 ### 3.1 Campaign protocol (binding)
 
-The portable protocol is `campaign_protocol` in `roles.json` and is emitted by
+The current protocol is `alpha-program`. A campaign is the execution container;
+the program is the unit of inference and memory. The portable policy is
+`program_protocol` in `roles.json` and is emitted by
 `python -m factor_lab alpha team plan` / session brief.
 
 Every new campaign or research round MUST delegate model-facing work to the
 five DSH teammates:
 
 - **Required per campaign**: a PathFinder research question, a FactorBuilder
-  artifact, a Web Gateway cited discovery map, and an ML Planner decision
-  (pre-registered plan or explicit falsifiable skip reason).
-- **Use when needed**: Reader (structured evidence extraction from cited
-  sources). The Gateway step must record "no new external evidence" rather than
+  artifact, a Web Gateway cited discovery map, and an ML Planner decision.
+- **Use when needed**: Reader for structured evidence extraction from cited
+  sources. The Gateway step must record "no new external evidence" rather than
   silently skip.
-- **Reader mandatory trigger**: Reader is required when the Web Gateway map has
-  at least four cited sources, when the map sets `reader_required: true`, or
-  when the map records unread/paywalled full-text sources. The Reader task must
-  write `team/reader_evidence.json` with schema
-  `factor_lab.alpha.reader_evidence.v1`; the policy lives in
-  `roles.json` under `campaign_protocol.reader_policy`. Campaigns created before
-  the policy `effective_from` are warning-only and are not retro-edited.
-- **Enforcement**: new `alpha-campaign-v2` campaigns fail the strict campaign
-  audit if the team manifest lacks completed web-gateway or ml-planner evidence,
-  or if a Reader-required campaign lacks completed Reader evidence.
-- **Delegation mechanics**: one shared task per delegated role on the task
-  board, claimed and completed; `send_message` with a self-contained task
-  (role boundaries, inputs, output contract); wait for outputs.
+- **Delegation mechanics**: one shared task per delegated role, claimed and
+  completed; `send_message` with a self-contained task (role boundaries,
+  inputs, output contract); wait for outputs.
 - **Recording**: task ids and teammate outputs live under
   `output/factor_lab/alpha/campaigns/<campaign_id>/team/`. Each campaign has a
   `team_manifest.json`; each round records `agents`, `team_tasks` and
-  `protocol`. `alpha campaign-audit --campaign-id <id>` must pass with
-  `strict: true` before a campaign is described as protocol-compliant.
-- **No silent provenance gap**: a campaign whose rounds lack agent/task
-  provenance is a process failure even if its factor evidence is reproducible.
-  Do not retro-edit round files; record the audit defect and fix future rounds.
-- **Lead boundary**: the Lead may execute deterministic services
-  (cycle/search/eval/campaign recording/Allocator) only on teammate outputs.
-  The Lead must not generate, rank or interpret candidates alone.
+  `protocol`.
+- **Lead boundary**: the Lead may execute deterministic services only on
+  teammate outputs. The Lead must not generate, rank or interpret candidates
+  alone.
 - **Violation**: a Lead-only campaign is a protocol violation and is invalid as
   research. Mechanical re-runs are allowed only when explicitly labeled
   `protocol: deterministic-maintenance` and must not generate new candidates.
 
-### 3.2 Program protocol (`alpha-campaign-v3`)
-
-Program-level research is the current protocol for new program work.  A
-campaign is the execution container; the program is the unit of inference and
-memory.
-
-Required artifacts in the campaign `team/` directory:
+Required program artifacts in the campaign `team/` directory:
 
 ```text
 program_charter.json          # program-side, in the program registry
@@ -175,12 +156,25 @@ evidence_card.json
 calibration.json
 ```
 
-`factor_lab/alpha/v3/` owns the schemas, deterministic referees, program state
-and audit.  The audit is `factor_lab.alpha.protocol_audit.v3`; preflight is
-`factor_lab.alpha.campaign_preflight.v3`.  A v3 campaign cannot be promoted on
-a Gate pass or a point estimate: feasibility, inference, identification,
-hidden replication and data governance must pass, and deployment additionally
-requires portfolio evidence.
+The modules live directly under `factor_lab/alpha/`:
+
+```text
+program_schema.py       schemas + validators
+program_store.py        program registry / campaign artifacts / state
+referees.py             feasibility / inference / identification / portfolio / governance
+program_replication.py  hidden-partition replication
+calibration.py          known-alpha / null synthetic worlds
+program_memory.py       program state / context
+program_pipeline.py     deterministic artifact assembly
+protocol_audit.py       program protocol audit
+preflight.py            program preflight
+program_scorecard.py    program acceptance metrics
+program_adapter.py      calibrated long-only period evidence
+```
+
+A campaign cannot be promoted on a Gate pass or a point estimate:
+feasibility, inference, identification, hidden replication and data governance
+must pass, and deployment additionally requires portfolio evidence.
 
 Commands:
 
@@ -189,12 +183,12 @@ python -m factor_lab alpha program --program-action create --program-file progra
 python -m factor_lab alpha campaign --objective "..." --program-id PROG-... --track discovery
 python -m factor_lab alpha campaign-audit --campaign-id CAMP-...
 python -m factor_lab alpha campaign-preflight --campaign-id CAMP-...
-python -m factor_lab alpha v3-calibration
+python -m factor_lab alpha calibration
 ```
 
 Platform data governance is a separate control plane: FactorLab consumes
 contracts, snapshots, universes, quality and lineage through `data_interface`;
-it does not define its own copies.  See `docs/design/data_governance.md`.
+it does not define its own copies. See `docs/design/data_governance.md`.
 
 ## 4. Behavior is current-only
 

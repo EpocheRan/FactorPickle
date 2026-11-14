@@ -1,4 +1,4 @@
-"""Program-level v3 protocol: schemas, referees, audit and end-to-end wiring."""
+"""Program-level program protocol: schemas, referees, audit and end-to-end wiring."""
 
 from __future__ import annotations
 
@@ -8,14 +8,14 @@ import numpy as np
 import pytest
 
 from data_interface.governance import validate_governance_bundle
-from factor_lab.alpha.v3.audit import audit_campaign_v3
-from factor_lab.alpha.v3.pipeline import (
+from factor_lab.alpha.protocol_audit import audit_campaign
+from factor_lab.alpha.program_pipeline import (
     build_experiment_package,
-    create_v3_campaign,
+    create_program_campaign,
     write_experiment_package,
     write_governance_fixture,
 )
-from factor_lab.alpha.v3.referees import (
+from factor_lab.alpha.referees import (
     block_bootstrap_ci,
     deflated_sharpe,
     feasibility_referee,
@@ -23,12 +23,12 @@ from factor_lab.alpha.v3.referees import (
     inference_referee,
     pbo_cscv,
 )
-from factor_lab.alpha.v3.schemas import (
+from factor_lab.alpha.program_schema import (
     EXPERIMENT_SCHEMA,
     PROGRAM_SCHEMA,
     validate_artifact,
 )
-from factor_lab.alpha.v3.store import save_program_charter
+from factor_lab.alpha.program_store import save_program_charter
 
 
 def _program(program_id: str = "PROG-test") -> dict:
@@ -128,7 +128,7 @@ def test_governance_bundle_roundtrip(tmp_path) -> None:
     assert validate_governance_bundle(broken, root=tmp_path)["ok"] is False
 
 
-def test_v3_end_to_end_audit(tmp_path, monkeypatch) -> None:
+def test_program_end_to_end_audit(tmp_path, monkeypatch) -> None:
     from factor_lab.core import config
 
     monkeypatch.setattr(config, "LAB_ROOT", tmp_path / "factor_lab")
@@ -136,7 +136,7 @@ def test_v3_end_to_end_audit(tmp_path, monkeypatch) -> None:
     bundle = write_governance_fixture(governance_root)
     program = _program()
     save_program_charter(program, root=tmp_path / "factor_lab" / "alpha" / "programs")
-    campaign = create_v3_campaign(program_id=program["program_id"], objective="v3 end-to-end", campaign_id="CAMP-v3e2e")
+    campaign = create_program_campaign(program_id=program["program_id"], objective="program end-to-end", campaign_id="CAMP-programe2e")
     rng = np.random.default_rng(2)
     returns = 0.003 + rng.normal(0, 0.01, 120)
     rivals = [
@@ -155,14 +155,14 @@ def test_v3_end_to_end_audit(tmp_path, monkeypatch) -> None:
         horizon=20,
     )
     write_experiment_package(campaign["campaign_id"], package)
-    audit = audit_campaign_v3(campaign["campaign_id"])
-    assert audit["ok"] is True, audit["issues"]
     from factor_lab.alpha.protocol_audit import audit_campaign
     from factor_lab.alpha.preflight import preflight
 
-    assert audit_campaign(campaign["campaign_id"])["schema"] == "factor_lab.alpha.protocol_audit.v3"
+    audit = audit_campaign(campaign["campaign_id"])
+    assert audit["ok"] is True, audit["issues"]
+    assert audit_campaign(campaign["campaign_id"])["schema"] == "factor_lab.alpha.protocol_audit.v1"
     check = preflight(campaign["campaign_id"])
-    assert check["schema"] == "factor_lab.alpha.campaign_preflight.v3"
+    assert check["schema"] == "factor_lab.alpha.preflight.v1"
     assert check["ok"] is True, check["issues"]
 
     # Promotion without a clean replication must be rejected by the audit.
@@ -170,16 +170,16 @@ def test_v3_end_to_end_audit(tmp_path, monkeypatch) -> None:
     evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
     evidence["decision"] = "promote"
     evidence_path.write_text(json.dumps(evidence), encoding="utf-8")
-    assert audit_campaign_v3(campaign["campaign_id"])["ok"] is False
+    assert audit_campaign(campaign["campaign_id"])["ok"] is False
 
 
 def test_replication_calibration_and_program_memory(tmp_path, monkeypatch) -> None:
     from factor_lab.core import config
-    from factor_lab.alpha.v3.calibration import run_calibration
-    from factor_lab.alpha.v3.memory import build_program_context, record_experiment
-    from factor_lab.alpha.v3.referees import portfolio_referee
-    from factor_lab.alpha.v3.replication import replication_referee
-    from factor_lab.alpha.v3.store import list_programs, save_program_charter
+    from factor_lab.alpha.calibration import run_calibration
+    from factor_lab.alpha.program_memory import build_program_context, record_experiment
+    from factor_lab.alpha.referees import portfolio_referee
+    from factor_lab.alpha.program_replication import replication_referee
+    from factor_lab.alpha.program_store import list_programs, save_program_charter
 
     monkeypatch.setattr(config, "LAB_ROOT", tmp_path / "factor_lab")
     program = _program("PROG-memory")
@@ -216,7 +216,7 @@ def test_replication_calibration_and_program_memory(tmp_path, monkeypatch) -> No
 def test_long_only_adapter_exposes_calibrated_period_returns() -> None:
     import pandas as pd
     from factor_lab.alpha.compiler import AlphaContext
-    from factor_lab.alpha.v3.adapter import period_returns_from_expression
+    from factor_lab.alpha.program_adapter import period_returns_from_expression
 
     rng = np.random.default_rng(9)
     dates = pd.bdate_range("2023-01-02", periods=220)
@@ -237,26 +237,26 @@ def test_long_only_adapter_exposes_calibrated_period_returns() -> None:
         close=close,
     )
     payload = period_returns_from_expression("rank(close)", context, horizon=20)
-    assert payload["schema"] == "factor_lab.alpha.v3.period_evidence.v1"
+    assert payload["schema"] == "factor_lab.alpha.period_evidence.v1"
     assert len(payload["period_returns"]) == payload["metrics"]["n_dates"]
     assert all(isinstance(value, float) for value in payload["period_returns"])
 
 
-def test_adapter_series_flows_into_v3_audit(tmp_path, monkeypatch) -> None:
+def test_adapter_series_flows_into_program_audit(tmp_path, monkeypatch) -> None:
     import pandas as pd
     from factor_lab.alpha.compiler import AlphaContext
     from factor_lab.core import config
-    from factor_lab.alpha.v3.adapter import period_returns_from_expression
-    from factor_lab.alpha.v3.audit import audit_campaign_v3
-    from factor_lab.alpha.v3.pipeline import build_experiment_package, create_v3_campaign, write_experiment_package, write_governance_fixture
-    from factor_lab.alpha.v3.store import save_program_charter
+    from factor_lab.alpha.program_adapter import period_returns_from_expression
+    from factor_lab.alpha.protocol_audit import audit_campaign
+    from factor_lab.alpha.program_pipeline import build_experiment_package, create_program_campaign, write_experiment_package, write_governance_fixture
+    from factor_lab.alpha.program_store import save_program_charter
 
     monkeypatch.setattr(config, "LAB_ROOT", tmp_path / "factor_lab")
     governance_root = tmp_path / "governance"
     bundle = write_governance_fixture(governance_root)
     program = _program("PROG-adapter-e2e")
     save_program_charter(program)
-    campaign = create_v3_campaign(program_id=program["program_id"], objective="adapter v3 e2e", campaign_id="CAMP-v3adapter")
+    campaign = create_program_campaign(program_id=program["program_id"], objective="adapter program e2e", campaign_id="CAMP-programadapter")
     rng = np.random.default_rng(12)
     dates = pd.bdate_range("2023-01-02", periods=240)
     columns = [f"{index:06d}" for index in range(40)]
@@ -292,7 +292,7 @@ def test_adapter_series_flows_into_v3_audit(tmp_path, monkeypatch) -> None:
         horizon=20,
     )
     write_experiment_package(campaign["campaign_id"], package)
-    audit = audit_campaign_v3(campaign["campaign_id"])
+    audit = audit_campaign(campaign["campaign_id"])
     assert audit["ok"] is True, audit["issues"]
     assert evidence["metrics"]["n_dates"] > 0
     assert len(evidence["period_returns"]) == evidence["metrics"]["n_dates"]

@@ -57,11 +57,10 @@ def _alpha_parser(sub: argparse._SubParsersAction) -> None:
             "roles",
             "deploy",
             "allocate",
-            "cycle",
             "team",
             "behavior",
             "program",
-            "v3-calibration",
+            "calibration",
         ],
         nargs="?",
         default="holdout",
@@ -155,7 +154,6 @@ def _run_alpha(args: argparse.Namespace) -> int:
     from factor_lab.alpha.factor_library import library_summary
     from factor_lab.alpha.memory import AlphaMemory
     from factor_lab.alpha.ml_branch import make_ml_plan, run_ml_experiment
-    from factor_lab.alpha.pipeline import run_research_cycle
     from factor_lab.alpha.roles import role_contracts
     from factor_lab.alpha.search import run_search
     from factor_lab.alpha.supervisor import Supervisor
@@ -191,8 +189,8 @@ def _run_alpha(args: argparse.Namespace) -> int:
         return payload
 
     if args.action == "program":
-        from factor_lab.alpha.v3.memory import build_program_context
-        from factor_lab.alpha.v3.store import load_program_charter, load_program_state, save_program_charter
+        from factor_lab.alpha.program_memory import build_program_context
+        from factor_lab.alpha.program_store import load_program_charter, load_program_state, save_program_charter
 
         if args.program_action == "create":
             if not args.program_file:
@@ -214,20 +212,20 @@ def _run_alpha(args: argparse.Namespace) -> int:
             _print(build_program_context(args.program_id))
             return 0
         if args.program_action == "scorecard":
-            from factor_lab.alpha.v3.scorecard import program_scorecard
+            from factor_lab.alpha.program_scorecard import program_scorecard
 
             _print(program_scorecard(args.program_id))
             return 0
         if args.program_action == "audit":
             if not args.campaign_id:
                 raise SystemExit("alpha program --program-action audit requires --campaign-id")
-            from factor_lab.alpha.v3.audit import audit_campaign_v3
+            from factor_lab.alpha.protocol_audit import audit_campaign
 
-            _print(audit_campaign_v3(args.campaign_id))
+            _print(audit_campaign(args.campaign_id))
             return 0
         raise SystemExit(f"unknown program action: {args.program_action}")
-    if args.action == "v3-calibration":
-        from factor_lab.alpha.v3.calibration import run_calibration
+    if args.action == "calibration":
+        from factor_lab.alpha.calibration import run_calibration
 
         _print(run_calibration())
         return 0
@@ -363,57 +361,22 @@ def _run_alpha(args: argparse.Namespace) -> int:
             return 0
         if not args.objective:
             raise SystemExit("alpha campaign requires --objective or --campaign-id")
-        if args.program_id:
-            from factor_lab.alpha.v3.pipeline import create_v3_campaign
+        if not args.program_id:
+            raise SystemExit("alpha campaign requires --program-id; campaigns are program experiments")
+        from factor_lab.alpha.program_pipeline import create_program_campaign
 
-            _print(create_v3_campaign(
-                program_id=args.program_id,
-                objective=args.objective,
-                track=args.track,
-                max_rounds=args.max_rounds,
-            ))
-            return 0
-        _print(controller.create(args.objective, max_rounds=args.max_rounds, budget=args.campaign_budget or None))
+        _print(create_program_campaign(
+            program_id=args.program_id,
+            objective=args.objective,
+            track=args.track,
+            max_rounds=args.max_rounds,
+        ))
         return 0
     if args.action == "axes":
         from factor_lab.alpha.data_axes import catalog
 
         _print(catalog())
         return 0
-    if args.action == "cycle":
-        if not args.factor_artifact or not args.campaign_id:
-            raise SystemExit("alpha cycle requires --factor-artifact and --campaign-id")
-        from factor_lab.alpha.runner import load_artifact
-
-        cycle_codes = _codes(args.codes)
-        if not cycle_codes:
-            raise SystemExit("no codes supplied")
-        dataset = load_alpha_dataset(cycle_codes, args.start, args.end, warmup_days=args.warmup)
-        universe, policy = pit_universe(dataset)
-        payload = run_research_cycle(
-            args.campaign_id,
-            load_artifact(args.factor_artifact),
-            dataset,
-            horizon=args.horizon,
-            cost_bps=args.cost_bps,
-            supervisor=Supervisor(),
-            memory=AlphaMemory(),
-            universe=universe,
-            universe_policy=policy,
-        )
-        _print(
-            {
-                "schema": payload["schema"],
-                "campaign_id": payload["campaign_id"],
-                "factor_ref": payload["factor_ref"],
-                "round": payload["round"],
-                "evaluation": payload["evaluation"],
-                "edge_card": payload["edge_card"]["edge_id"],
-                "universe": payload.get("universe"),
-            }
-        )
-        return 0
-
     if args.action == "report":
         from factor_lab.alpha.research_atlas import write_portfolio_report
 

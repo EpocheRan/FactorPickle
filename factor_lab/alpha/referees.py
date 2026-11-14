@@ -1,4 +1,4 @@
-"""Deterministic referees for the v3 research protocol."""
+"""Deterministic referees for the program research protocol."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import numpy as np
 from statistics import NormalDist
 
 from data_interface.governance import validate_governance_bundle
-from factor_lab.alpha.v3.schemas import EVIDENCE_SCHEMA, FEASIBILITY_SCHEMA, REPLICATION_SCHEMA
+from factor_lab.alpha.program_schema import EVIDENCE_SCHEMA, FEASIBILITY_SCHEMA, REPLICATION_SCHEMA
 
 ND = NormalDist()
 
@@ -430,5 +430,5 @@ def build_evidence_card(
         "decision": decision.get("decision", "insufficient_evidence"),
         "decision_reason": decision.get("reason"),
         "track": decision.get("track", "discovery"),
-        "method": "v3_deterministic_referees",
+        "method": "program_deterministic_referees",
     }

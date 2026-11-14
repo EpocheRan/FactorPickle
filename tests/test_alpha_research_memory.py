@@ -145,24 +145,6 @@ def test_deepseek_compressor_parses_json_and_validates_sources(monkeypatch) -> N
         raise AssertionError("expected missing source campaigns to fail")
 
 
-def test_memory_audit_requires_context_after_policy(monkeypatch, tmp_path: Path) -> None:
-    from factor_lab.alpha import protocol_audit
-
-    monkeypatch.setattr(protocol_audit, "_team_dir", lambda campaign_id: tmp_path)
-    monkeypatch.setattr(
-        protocol_audit,
-        "_memory_policy",
-        lambda: {"required": True, "required_from": "2026-11-13T22:40:00+08:00", "require_data_provenance": True},
-    )
-    campaign = {
-        "created_at": "2026-11-13T23:00:00+08:00",
-        "research_memory": True,
-        "parent_campaign_ids": [],
-    }
-    issues = protocol_audit._research_memory_issues("CAMP-new", campaign)
-    assert any("missing team/research_context.json" in issue for issue in issues)
-
-
 def test_context_validation_detects_data_provenance_mismatch(tmp_path: Path) -> None:
     campaigns = tmp_path / "campaigns"
     _campaign(campaigns, "CAMP-a", "iter-a")

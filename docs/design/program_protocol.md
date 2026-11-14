@@ -1,26 +1,26 @@
-# Program protocol v3
+# Program protocol
 
-`factor_lab.alpha.v3` implements program-level research decisions on top of the
-existing campaign controller.  The model-facing team still proposes; only
+Program-level research decisions are implemented directly under `factor_lab/alpha/`, on top of the campaign controller.  The model-facing team still proposes; only
 deterministic referees decide.
 
 ## Modules
 
 ```text
-schemas.py      artifact schemas + validators
-store.py        program charters, campaign artifacts, program state
-referees.py     feasibility / inference / identification / portfolio / governance
-replication.py  hidden-partition replication
-calibration.py  known-alpha and null synthetic-world calibration
-memory.py       compact program context
-pipeline.py     end-to-end artifact assembly for deterministic runs
-audit.py        protocol audit v3
-preflight.py    preflight checks for v3 campaigns
+program_schema.py       artifact schemas + validators
+program_store.py        program charters, campaign artifacts, program state
+referees.py             feasibility / inference / identification / portfolio / governance
+program_replication.py  hidden-partition replication
+calibration.py          known-alpha and null synthetic-world calibration
+program_memory.py       compact program context
+program_pipeline.py     end-to-end artifact assembly for deterministic runs
+protocol_audit.py       program protocol audit
+preflight.py            preflight checks for program campaigns
+program_adapter.py      calibrated long-only period evidence
 ```
 
 ## Artifacts
 
-A campaign stores its v3 evidence under
+A campaign stores its program evidence under
 `output/factor_lab/alpha/campaigns/<campaign_id>/team/`:
 
 ```text
@@ -56,7 +56,7 @@ python -m factor_lab alpha program --program-action audit --program-id PROG-... 
 python -m factor_lab alpha campaign --objective "..." --program-id PROG-... --track discovery
 python -m factor_lab alpha campaign-audit --campaign-id CAMP-...
 python -m factor_lab alpha campaign-preflight --campaign-id CAMP-...
-python -m factor_lab alpha v3-calibration
+python -m factor_lab alpha calibration
 ```
 
 ## Deterministic decisions
@@ -75,7 +75,7 @@ python -m factor_lab alpha v3-calibration
 
 ## Boundaries
 
-- v3 is not a second research runtime and does not bypass the campaign team.
+- the program protocol is not a second research runtime and does not bypass the campaign team.
 - A Gate pass or point estimate is never a promotion.
 - Promotion requires clean identification, hidden replication, calibrated
   inference and (for deployment) portfolio evidence.

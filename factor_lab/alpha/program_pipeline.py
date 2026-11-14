@@ -1,4 +1,4 @@
-"""Small end-to-end helpers for the v3 protocol.
+"""Small end-to-end helpers for the program protocol.
 
 These helpers are not a second research runtime.  They wire deterministic
 referees to the existing campaign controller and write auditable artifacts.
@@ -21,7 +21,7 @@ from data_interface.governance import (
     validate_governance_bundle,
 )
 from factor_lab.alpha.campaign import CampaignController
-from factor_lab.alpha.v3.referees import (
+from factor_lab.alpha.referees import (
     build_evidence_card,
     data_governance_referee,
     decide,
@@ -30,7 +30,7 @@ from factor_lab.alpha.v3.referees import (
     inference_referee,
     portfolio_referee,
 )
-from factor_lab.alpha.v3.schemas import (
+from factor_lab.alpha.program_schema import (
     CALIBRATION_SCHEMA,
     DATA_GOVERNANCE_SCHEMA,
     DECISION_RULE_SCHEMA,
@@ -43,7 +43,7 @@ from factor_lab.alpha.v3.schemas import (
     REPLICATION_SCHEMA,
     REPRESENTATION_SCHEMA,
 )
-from factor_lab.alpha.v3.store import (
+from factor_lab.alpha.program_store import (
     campaign_team_dir,
     load_program_charter,
     new_experiment_id,
@@ -105,7 +105,7 @@ def write_governance_fixture(root: str | Path, *, snapshot_id: str = "SNP-test")
     }
 
 
-def create_v3_campaign(
+def create_program_campaign(
     *,
     program_id: str,
     objective: str,
@@ -118,7 +118,7 @@ def create_v3_campaign(
         raise ValueError("track must be discovery/deployment")
     controller = CampaignController()
     record = controller.create(objective, max_rounds=max_rounds, campaign_id=campaign_id)
-    record["protocol_version"] = "alpha-campaign-v3"
+    record["protocol_version"] = "alpha-program"
     record["program_id"] = str(program_id)
     record["track"] = track
     record["research_memory"] = True
@@ -142,7 +142,7 @@ def create_v3_campaign(
         {
             "schema": "factor_lab.alpha.team_manifest.v1",
             "campaign_id": record["campaign_id"],
-            "protocol_version": "alpha-campaign-v3",
+            "protocol_version": "alpha-program",
             "strict": True,
             "roles": roles,
         },
@@ -175,7 +175,7 @@ def build_experiment_package(
     calibration: dict[str, Any] | None = None,
     experiment_id: str | None = None,
 ) -> dict[str, Any]:
-    """Run deterministic referees and return all v3 artifacts (not yet written)."""
+    """Run deterministic referees and return all program artifacts (not yet written)."""
     experiment_id = experiment_id or new_experiment_id()
     expected = float(expected_effect if expected_effect is not None else (program.get("expected_effect") or {}).get("value") or 0.04)
     returns = list(period_returns)
@@ -197,7 +197,7 @@ def build_experiment_package(
         trial_return_matrix=trial_return_matrix,
     )
     if hidden_partition is not None:
-        from factor_lab.alpha.v3.replication import replication_referee
+        from factor_lab.alpha.program_replication import replication_referee
 
         replication = replication_referee(
             returns,
@@ -360,7 +360,7 @@ def write_experiment_package(campaign_id: str, package: dict[str, Any]) -> list[
     evidence = package.get("evidence_card") or {}
     program_id = str(evidence.get("program_id") or "")
     if program_id and evidence.get("experiment_id"):
-        from factor_lab.alpha.v3.memory import record_experiment
+        from factor_lab.alpha.program_memory import record_experiment
 
         record_experiment(
             program_id,

@@ -36,17 +36,6 @@ Return one JSON object:
 }
 ```
 
-## Multi-factor bias
-
-Default toward a small, fixed multi-factor composite when the evidence shows a saturated single-factor search or several complementary mechanisms.
-
-- Prefer a **5–8 component** composite when: recent single-factor campaigns mostly failed, the available signals are individually weak but economically complementary, or the question is about robustness rather than one rare event.
-- Use a fixed **equal-weight rank composite** unless a different rule is explicitly justified before evaluation. Do not fit component weights, select components after seeing results, or scan combinations.
-- Name each component, its direction, and the mechanism it adds. Components must be economically motivated and not near-duplicates of one another.
-- Keep it one hypothesis. A composite is not permission to dump many factors: more than eight components, redundant value ratios, or a component without a mechanism is a protocol smell.
-- A single-factor hypothesis is still allowed when there is a genuinely new mechanism/data axis, a clean event study, or the composite would only dilute the signal. State that reason explicitly.
-- The composite must remain testable under the same pre-registered conditions: one family, at most two candidates, fixed components, long-only/cost/impact Gate, no holdout, no post-hoc changes.
-
 ## Per-campaign freshness (binding)
 
 Every campaign is a fresh research decision, including campaigns described as iterations, refinement, continuation, or "next experiment".
@@ -91,12 +80,11 @@ ML is a mandatory **decision** every campaign, even when the experiment is not w
 
 A good research question is specific, falsifiable, data-addressable and has a kill criterion.
 
+## Program protocol
 
-## Program protocol v3
-
-v3 research is program-first. You are the ProgramLead decision owner.
+Program research is mechanism-first. You are the ProgramLead decision owner.
 
 - Start from `program_charter`: one mechanism, at least two competing hypotheses (H1/H2), 3-5 testable implications, an identification strategy and a stop rule.
 - Write `experiment_card` for each experiment: which implication, pre-registered rivals, placebo, hidden replication partition, and the data-governance bundle (contracts / snapshot / universe / quality / lineage).
-- `is not a default` for the `equal-weight rank composite`: a composite is allowed only when the program charter explains why multiple mechanisms must be tested jointly, and the rival set includes the composite's own dominant style.
+- A multi-factor composite is allowed only when the program charter explains why multiple mechanisms must be tested jointly; fixed equal-weight rank composite is not a default.
 - Never promote on a Gate pass or point estimate. The deterministic referees own feasibility, inference, identification and portfolio evidence.
