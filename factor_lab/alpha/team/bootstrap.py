@@ -98,6 +98,7 @@ def validate_roster(path: str | Path | None = None) -> dict[str, Any]:
         "behaviors": behavior_check["behaviors"],
         "deterministic_services": roster.get("deterministic_services") or [],
         "campaign_protocol": protocol,
+        "program_protocol": roster.get("program_protocol") or {},
     }
 
 
@@ -113,6 +114,7 @@ def bootstrap_plan(path: str | Path | None = None) -> dict[str, Any]:
             {
                 "target": role["name"],
                 "display_name": role.get("display_name"),
+                "decision_title": role.get("decision_title"),
                 "tier": role.get("tier"),
                 "behavior_hash": behavior["behavior_hash"],
                 "prompt": behavior["system_prompt"],
@@ -128,6 +130,7 @@ def bootstrap_plan(path: str | Path | None = None) -> dict[str, Any]:
         "members": members,
         "verification": roster.get("verification") or {},
         "campaign_protocol": roster.get("campaign_protocol") or {},
+        "program_protocol": roster.get("program_protocol") or {},
         "deterministic_services": roster.get("deterministic_services") or [],
         "steps": [
             "run `python -m factor_lab doctor`",
@@ -160,10 +163,25 @@ def session_brief() -> dict[str, Any]:
                         "n_rounds": payload.get("n_rounds"),
                     }
                 )
+    programs = []
+    try:
+        from factor_lab.alpha.v3.store import list_programs
+
+        programs = [
+            {
+                "program_id": row.get("program_id"),
+                "question": row.get("question"),
+                "n_hypotheses": len(row.get("competing_hypotheses") or []),
+            }
+            for row in list_programs()
+        ]
+    except Exception:  # noqa: BLE001 - optional v3 workspace
+        programs = []
     return {
         "schema": "factor_lab.alpha.session_brief.v1",
         "lab_root": str(config.LAB_ROOT),
         "team": validate_roster(),
+        "programs": programs,
         "behaviors": verify_behaviors(),
         "memory": memory.summary(),
         "factor_library": library_summary(),
@@ -176,4 +194,5 @@ def session_brief() -> dict[str, Any]:
             "python -m factor_lab alpha roles",
         ],
         "campaign_protocol": load_roster().get("campaign_protocol") or {},
+        "program_protocol": load_roster().get("program_protocol") or {},
     }

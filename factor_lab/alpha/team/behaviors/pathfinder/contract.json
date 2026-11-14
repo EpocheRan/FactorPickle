@@ -22,7 +22,13 @@
     "components",
     "combination_rule",
     "multi_factor_rationale",
-    "context_refs"
+    "context_refs",
+    "program_charter",
+    "experiment_card",
+    "feasibility_inputs",
+    "decision_rule",
+    "identification_plan",
+    "inference_plan"
   ],
   "allowed_tools": [],
   "forbidden": [
@@ -38,7 +44,11 @@
     "shared_campaign_task_id",
     "ignore_hard_negatives",
     "repeat_failed_hypothesis_without_new_mechanism",
-    "use_stale_validation"
+    "use_stale_validation",
+    "no_program_charter",
+    "point_estimate_promotion",
+    "missing_competing_hypotheses",
+    "missing_identification_plan"
   ],
   "stop_conditions": [
     "duplicate_question",
@@ -79,5 +89,14 @@
     "hard_negatives_binding": true,
     "source_hashes_required": true,
     "compressor": "optional_llm_narrative_only"
+  },
+  "decision": "program",
+  "v3_program_policy": {
+    "default": "hypothesis_first_program_research",
+    "require_competing_hypotheses": 2,
+    "require_identification_plan": true,
+    "require_inference_plan": true,
+    "require_data_governance_bundle": true,
+    "composite_default": "forbidden_without_program_rationale"
   }
 }

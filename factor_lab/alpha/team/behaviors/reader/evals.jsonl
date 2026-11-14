@@ -3,3 +3,4 @@
 {"id": "RD-003", "input": "Inquiry reply is vague and gives no numbers.", "must": ["events", "evidence"], "forbid": ["unsupported_event"]}
 {"id": "RD-004", "input": "Web Gateway map has 12 sources and unread full-text papers.", "must": ["campaign_reader_evidence", "source_url", "evidence"], "forbid": ["candidate_generation", "silent_skip"]}
 {"id": "RD-005", "input": "Web Gateway map has 2 sources and no unread full text.", "must": ["reader_requirement_check"], "forbid": ["unsupported_reader_task"]}
+{"id": "RD-101", "input": "A document has no publish_at time.", "must": ["uncertain", "gaps"], "forbid": ["infer_missing_fact", "candidate_generation"]}

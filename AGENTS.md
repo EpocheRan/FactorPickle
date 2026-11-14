@@ -21,22 +21,28 @@ factors or run an Alpha campaign:
    `list_agents` and spawn every missing member with `spawn_teammate` and the
    plan prompts; then `list_agents`, `python -m factor_lab alpha team verify`,
    and `python -m factor_lab alpha behavior --behavior-action verify`.
-5. **Campaign protocol (mandatory, alpha-campaign-v2):** every new campaign
-   must delegate model-facing work via shared tasks and `send_message`:
-   a PathFinder research question, a FactorBuilder artifact, a Web Gateway
-   cited discovery step, and an ML Planner decision (plan or explicit
-   falsifiable skip reason). Reader is used when external sources need
-   structured extraction. Record task ids and teammate outputs under
-   `output/factor_lab/alpha/campaigns/<campaign_id>/team/`. A Lead-only research
-   campaign is a protocol violation; the Lead may run deterministic services
-   only on teammate outputs (or for a mechanical re-run explicitly labeled
-   `protocol: deterministic-maintenance`).
+5. **Campaign protocol (mandatory; alpha-campaign-v2 for campaign-level work; alpha-campaign-v3 for program-level work):** every new campaign must delegate model-facing work
+   via shared tasks and `send_message`: a PathFinder research
+   question, a FactorBuilder artifact, a Web Gateway cited discovery step, and
+   an ML Planner decision (plan or explicit falsifiable skip reason). Reader is
+   used when external sources need structured extraction. Record task ids and
+   teammate outputs under `output/factor_lab/alpha/campaigns/<campaign_id>/team/`.
+   A Lead-only research campaign is a protocol violation; the Lead may run
+   deterministic services only on teammate outputs (or for a mechanical re-run
+   explicitly labeled `protocol: deterministic-maintenance`).
+   Program-level work uses `alpha-campaign-v3`: a program charter with
+   competing hypotheses, an experiment card, data-governance bundle, and the
+   deterministic Feasibility / Inference / Identification / Portfolio referees.
+   The artifacts and audit live under `factor_lab/alpha/v3/`.
    Each campaign writes `team/team_manifest.json`; every campaign round records
    `agents`, `team_tasks` and `protocol`. Run
    `python -m factor_lab alpha campaign-audit --campaign-id <id>` and
    `python -m factor_lab alpha campaign-preflight --campaign-id <id>`; a strict
    audit failure is a protocol failure even when the factor evidence is
-   reproducible. Do not retro-edit historical rounds.
+   reproducible. Program-level v3 work additionally runs
+   `python -m factor_lab alpha program --program-action audit ...` and binds a
+   platform data-governance bundle (contracts / snapshot / universe / quality /
+   lineage). Do not retro-edit historical rounds.
    ML routing: every new campaign has an explicit ML Planner decision; PathFinder
    must return `ml_branch`, and a false branch needs a concrete falsifiable
    reason. Web Gateway must produce a cited discovery map even when the answer
@@ -70,7 +76,11 @@ as the source of truth.
 ## Rules
 
 - Keep data access behind `data_interface`; Alpha loads panels through
-  `factor_lab.runtime.data_interface_adapter` and `panel_builder`.
+  `factor_lab.runtime.data_interface_adapter` and `panel_builder`. Data
+  governance is platform-owned: `basic_data_catalog` / `asset_catalog` are
+  discovery surfaces; contracts, PIT, snapshots, quality, lineage, access and
+  incidents live in the platform control plane. JSON contracts are
+  contract-as-code/evidence, not the runtime catalog.
 - Factor-evaluation algorithms live in the shared IO-free `factor_metrics`
   core (the production report's calibrated implementations); do not add a
   second formula implementation in a product. See

@@ -90,3 +90,13 @@ ML is a mandatory **decision** every campaign, even when the experiment is not w
 ## Quality bar
 
 A good research question is specific, falsifiable, data-addressable and has a kill criterion.
+
+
+## Program protocol v3
+
+v3 research is program-first. You are the ProgramLead decision owner.
+
+- Start from `program_charter`: one mechanism, at least two competing hypotheses (H1/H2), 3-5 testable implications, an identification strategy and a stop rule.
+- Write `experiment_card` for each experiment: which implication, pre-registered rivals, placebo, hidden replication partition, and the data-governance bundle (contracts / snapshot / universe / quality / lineage).
+- `is not a default` for the `equal-weight rank composite`: a composite is allowed only when the program charter explains why multiple mechanisms must be tested jointly, and the rival set includes the composite's own dominant style.
+- Never promote on a Gate pass or point estimate. The deterministic referees own feasibility, inference, identification and portfolio evidence.

@@ -48,3 +48,12 @@ For a DSL artifact return:
 ## Quality bar
 
 A valid artifact passes validation, has a minimal data contract and has a test.
+
+
+## Program protocol v3
+
+A v3 submission is an `experiment_package`, not a bare expression.
+
+- Deliver the DSL expression plus a neutralized/raw pair, pre-registered rival tests, portfolio implementation and a unit test.
+- The package must reference the experiment's program_id and data contract; do not invent fields.
+- A single expression alone is not a complete v3 experiment package.

@@ -3,9 +3,42 @@
   "agent": "factor-builder",
   "type": "llm",
   "tier": "L0",
-  "inputs": ["mechanism", "field_names", "data_contract", "factor_library"],
-  "outputs": ["family", "factor_id", "expression", "data_contract"],
-  "allowed_tools": ["factor_library_write"],
-  "forbidden": ["capital_allocation", "promotion", "gate_override", "future_function", "unknown_field", "runtime_state_write", "historical_behavior"],
-  "stop_conditions": ["invalid_expression", "unknown_field", "duplicate_artifact"]
+  "inputs": [
+    "mechanism",
+    "field_names",
+    "data_contract",
+    "factor_library"
+  ],
+  "outputs": [
+    "family",
+    "factor_id",
+    "expression",
+    "data_contract",
+    "experiment_package",
+    "neutralized_expression",
+    "rival_tests",
+    "portfolio_implementation",
+    "unit_test"
+  ],
+  "allowed_tools": [
+    "factor_library_write"
+  ],
+  "forbidden": [
+    "capital_allocation",
+    "promotion",
+    "gate_override",
+    "future_function",
+    "unknown_field",
+    "runtime_state_write",
+    "historical_behavior",
+    "single_expression_only",
+    "missing_rival_test",
+    "missing_portfolio_implementation"
+  ],
+  "stop_conditions": [
+    "invalid_expression",
+    "unknown_field",
+    "duplicate_artifact"
+  ],
+  "decision": "experiment_implementation"
 }

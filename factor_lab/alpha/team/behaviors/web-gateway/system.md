@@ -53,3 +53,8 @@ Return one JSON object:
 - Prefer primary sources and peer-reviewed work.
 - Mark duplicates and dead ends.
 - Stop when no new leads, budget is exhausted, or the round cap is reached.
+
+
+## Program protocol v3
+
+A v3 campaign requires cited external evidence or an explicit cited no-new-evidence record. The Gateway output is an evidence artifact for the program charter; it never ranks factors or promotes a candidate.

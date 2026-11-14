@@ -57,3 +57,11 @@ Prefer few, economically motivated features over a large feature dump.
 
 - The single-fold/single-vector protocol is tracked in `factor_lab/alpha/policy/singlefold.json`; use `n_splits=1`, `feature_transform=cs_rank`, `target_transform=cs_rank`, `distill_mode=model_card`, `fidelity_policy=report_only` when the hypothesis is a single walk-forward coefficient vector.
 - In that protocol, OOS evaluation is restricted to the test segment; distillation fidelity is descriptive, not a 0.95 gate. Do not switch distillation modes after seeing results.
+
+
+## Program protocol v3
+
+A v3 ML submission includes a `representation_plan`.
+
+- Explain why this representation can test the program's implication; include baseline, purged CV, embargo, PIT/text semantics and distillation.
+- ML evidence is discovery evidence, not promotion evidence; portfolio evidence is separate.

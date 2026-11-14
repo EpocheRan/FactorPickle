@@ -9,7 +9,9 @@
       "type": "llm",
       "required": true,
       "tier": "L0",
-      "behavior": "behaviors/pathfinder"
+      "behavior": "behaviors/pathfinder",
+      "decision": "program",
+      "decision_title": "ProgramLead"
     },
     {
       "name": "web-gateway",
@@ -17,7 +19,9 @@
       "type": "llm",
       "required": true,
       "tier": "L2",
-      "behavior": "behaviors/web-gateway"
+      "behavior": "behaviors/web-gateway",
+      "decision": "evidence_discovery",
+      "decision_title": "EvidenceScout"
     },
     {
       "name": "ml-planner",
@@ -25,7 +29,9 @@
       "type": "llm",
       "required": true,
       "tier": "L3",
-      "behavior": "behaviors/ml-planner"
+      "behavior": "behaviors/ml-planner",
+      "decision": "representation",
+      "decision_title": "RepresentationPlanner"
     },
     {
       "name": "factor-builder",
@@ -33,7 +39,9 @@
       "type": "llm",
       "required": true,
       "tier": "L0",
-      "behavior": "behaviors/factor-builder"
+      "behavior": "behaviors/factor-builder",
+      "decision": "experiment_implementation",
+      "decision_title": "ExperimentBuilder"
     },
     {
       "name": "reader",
@@ -41,7 +49,9 @@
       "type": "llm",
       "required": true,
       "tier": "L4",
-      "behavior": "behaviors/reader"
+      "behavior": "behaviors/reader",
+      "decision": "evidence_extraction",
+      "decision_title": "EvidenceExtractor"
     }
   ],
   "deterministic_services": [
@@ -52,7 +62,12 @@
     "Falsifier",
     "Registrar",
     "Allocator",
-    "ML Runtime"
+    "ML Runtime",
+    "DataGovernanceReferee",
+    "FeasibilityReferee",
+    "InferenceReferee",
+    "IdentificationReferee",
+    "PortfolioReferee"
   ],
   "verification": {
     "dsh_lead_tool": "list_agents",
@@ -207,6 +222,16 @@
       },
       "legacy": "campaigns created before required_from are grandfathered; they are not treated as memory-valid",
       "boundary": "The context must carry source hashes and every failed/unverified validation; an LLM may compress narrative but cannot change facts."
+    },
+    "v3_program_policy": {
+      "default": "hypothesis_first_program_research",
+      "require_competing_hypotheses": 2,
+      "require_identification_plan": true,
+      "require_inference_plan": true,
+      "require_data_governance_bundle": true,
+      "require_hidden_replication": true,
+      "composite_default": "forbidden",
+      "max_candidates_per_campaign": 2
     }
   },
   "steps": [
@@ -218,5 +243,42 @@
     "before every campaign/round, create shared tasks for the five teammates and delegate model-facing work",
     "record task ids and teammate outputs under output/factor_lab/alpha/campaigns/<campaign_id>/team/",
     "start research with `python -m factor_lab alpha campaign ...` or an L0 cycle on teammate outputs"
-  ]
+  ],
+  "program_protocol": {
+    "schema": "factor_lab.alpha.program_protocol.v1",
+    "protocol_version": "alpha-campaign-v3",
+    "rule": "v3 research is program-first: program_charter -> experiment_card -> deterministic referees -> evidence_card; campaign remains the execution container.",
+    "decisions": {
+      "program": "pathfinder (ProgramLead)",
+      "evidence_discovery": "web-gateway",
+      "evidence_extraction": "reader",
+      "representation": "ml-planner",
+      "experiment_implementation": "factor-builder",
+      "inference": "InferenceReferee (deterministic)",
+      "identification": "IdentificationReferee (deterministic)",
+      "feasibility": "FeasibilityReferee (deterministic)",
+      "portfolio": "PortfolioReferee (deterministic)"
+    },
+    "required_artifacts": [
+      "program_charter.json",
+      "experiment_card.json",
+      "feasibility.json",
+      "decision_rule.json",
+      "inference_plan.json",
+      "identification_plan.json",
+      "replication.json",
+      "representation_plan.json",
+      "data_governance.json",
+      "evidence_card.json",
+      "calibration.json"
+    ],
+    "deployment_extra": [
+      "portfolio_mandate.json"
+    ],
+    "data_governance_gate": true,
+    "hidden_replication_required": true,
+    "calibration_required": true,
+    "point_estimate_promotion": "forbidden",
+    "composite_default": "forbidden_without_program_rationale"
+  }
 }

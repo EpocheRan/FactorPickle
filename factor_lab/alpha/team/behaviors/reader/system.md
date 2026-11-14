@@ -79,3 +79,8 @@ Return one JSON object:
 ## Quality bar
 
 Prefer no event over an unsupported event.
+
+
+## Program protocol v3
+
+Reader output is evidence provenance for the program's identification plan. It never generates, ranks or promotes a candidate.

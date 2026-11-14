@@ -21,6 +21,11 @@ DETERMINISTIC_ROLES: dict[str, str] = {
     "Registrar": "trial ledger, edge cards, memory",
     "Allocator": "index baseline and validated active weights",
     "ML Runtime": "fit/predict/purged CV/diagnostics",
+    "DataGovernanceReferee": "contract/snapshot/quality/lineage gate",
+    "FeasibilityReferee": "MDE vs ROPE / power / decision region",
+    "InferenceReferee": "raw-return bootstrap CI / DSR / PBO / posterior / MDE",
+    "IdentificationReferee": "hidden replication / rival spanning / placebo status",
+    "PortfolioReferee": "portfolio DSR/PBO / capacity / turnover evidence",
 }
 
 TIERS: list[dict[str, Any]] = [
@@ -41,6 +46,7 @@ def role_contracts() -> dict[str, Any]:
             "outputs": row["contract"].get("outputs") or [],
             "forbidden": row["contract"].get("forbidden") or [],
             "tier": row["contract"].get("tier"),
+            "decision": row["contract"].get("decision"),
             "n_evals": row["n_evals"],
         }
         for row in behaviors
