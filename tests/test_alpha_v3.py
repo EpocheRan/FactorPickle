@@ -240,3 +240,59 @@ def test_long_only_adapter_exposes_calibrated_period_returns() -> None:
     assert payload["schema"] == "factor_lab.alpha.v3.period_evidence.v1"
     assert len(payload["period_returns"]) == payload["metrics"]["n_dates"]
     assert all(isinstance(value, float) for value in payload["period_returns"])
+
+
+def test_adapter_series_flows_into_v3_audit(tmp_path, monkeypatch) -> None:
+    import pandas as pd
+    from factor_lab.alpha.compiler import AlphaContext
+    from factor_lab.core import config
+    from factor_lab.alpha.v3.adapter import period_returns_from_expression
+    from factor_lab.alpha.v3.audit import audit_campaign_v3
+    from factor_lab.alpha.v3.pipeline import build_experiment_package, create_v3_campaign, write_experiment_package, write_governance_fixture
+    from factor_lab.alpha.v3.store import save_program_charter
+
+    monkeypatch.setattr(config, "LAB_ROOT", tmp_path / "factor_lab")
+    governance_root = tmp_path / "governance"
+    bundle = write_governance_fixture(governance_root)
+    program = _program("PROG-adapter-e2e")
+    save_program_charter(program)
+    campaign = create_v3_campaign(program_id=program["program_id"], objective="adapter v3 e2e", campaign_id="CAMP-v3adapter")
+    rng = np.random.default_rng(12)
+    dates = pd.bdate_range("2023-01-02", periods=240)
+    columns = [f"{index:06d}" for index in range(40)]
+    returns = pd.DataFrame(rng.normal(0.0005, 0.018, (240, 40)), index=dates, columns=columns)
+    close = 10.0 * (1.0 + returns).cumprod()
+    volume = pd.DataFrame(rng.lognormal(13, 0.5, (240, 40)), index=dates, columns=columns)
+    context = AlphaContext.from_fields(
+        {
+            "close": close,
+            "open": close * 1.001,
+            "high": close * 1.01,
+            "low": close * 0.99,
+            "volume": volume,
+            "amount": volume * close,
+            "returns": close.pct_change(fill_method=None),
+        },
+        close=close,
+    )
+    evidence = period_returns_from_expression("rank(close)", context, horizon=20)
+    package = build_experiment_package(
+        program=program,
+        governance_bundle={**bundle, "root": str(governance_root)},
+        period_returns=evidence["period_returns"],
+        rival_results=[
+            {"name": "size", "residual_alpha": 0.0, "t": 0.2, "status": "pass"},
+            {"name": "value", "residual_alpha": 0.0, "t": 0.1, "status": "pass"},
+        ],
+        placebo_pvalue=0.5,
+        replication_status="pass",
+        tracking_error_annualized=0.02,
+        rope=0.01,
+        n_trials=5,
+        horizon=20,
+    )
+    write_experiment_package(campaign["campaign_id"], package)
+    audit = audit_campaign_v3(campaign["campaign_id"])
+    assert audit["ok"] is True, audit["issues"]
+    assert evidence["metrics"]["n_dates"] > 0
+    assert len(evidence["period_returns"]) == evidence["metrics"]["n_dates"]
