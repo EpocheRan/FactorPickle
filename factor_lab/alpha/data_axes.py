@@ -248,3 +248,15 @@ def catalog() -> dict[str, Any]:
         },
         "ml": ml_feature_catalog(),
     }
+
+
+def platform_projection() -> dict[str, Any]:
+    """Return Alpha's declared consumer projection of the platform catalog."""
+    return {
+        "schema": "factor_lab.alpha.data_axes_projection.v1",
+        "consumer": "factor_lab",
+        "source_of_truth": "data_interface.governance",
+        "note": "Alpha names the fields it consumes; contracts, PIT, universe, quality and lineage are platform-owned.",
+        "axes": all_axes(),
+        "fields": sorted({field for axis in all_axes().values() for field in axis["fields"]}),
+    }
