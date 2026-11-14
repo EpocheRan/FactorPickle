@@ -30,6 +30,7 @@ def evaluate_long_only(
     universe: pd.DataFrame | None = None,
     tradability: pd.DataFrame | None = None,
     spec: MetricsSpec | None = None,
+    return_series: bool = False,
 ) -> dict[str, Any]:
     cost_spec = spec or alpha_gate_spec()
     if tradability is not None:
@@ -47,6 +48,7 @@ def evaluate_long_only(
         spec=cost_spec,
         buy_fee_bps=float(cost_spec.cost.buy_fee_bps),
         sell_fee_bps=float(cost_spec.cost.sell_fee_bps),
+        return_series=bool(return_series),
     )
     return {"schema": "factor_lab.alpha.deployability.v1", **payload}
 
@@ -63,6 +65,7 @@ def evaluate_long_only_expression(
     universe: pd.DataFrame | None = None,
     tradability: pd.DataFrame | None = None,
     spec: MetricsSpec | None = None,
+    return_series: bool = False,
 ) -> dict[str, Any]:
     factor, report = compile_expression(expression, context)
     if start is not None or end is not None:
@@ -87,6 +90,7 @@ def evaluate_long_only_expression(
         universe=universe,
         tradability=tradability,
         spec=spec,
+        return_series=bool(return_series),
     )
     result["expression"] = str(expression)
     result["validation"] = report.to_dict()

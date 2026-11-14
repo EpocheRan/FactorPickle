@@ -211,3 +211,32 @@ def test_replication_calibration_and_program_memory(tmp_path, monkeypatch) -> No
     calibration = run_calibration(n_known=2, n_null=2, n_periods=80, seed=1)
     assert "false_rejection" in calibration and "false_discovery" in calibration
     assert calibration["schema"] == "factor_lab.alpha.calibration.v1"
+
+
+def test_long_only_adapter_exposes_calibrated_period_returns() -> None:
+    import pandas as pd
+    from factor_lab.alpha.compiler import AlphaContext
+    from factor_lab.alpha.v3.adapter import period_returns_from_expression
+
+    rng = np.random.default_rng(9)
+    dates = pd.bdate_range("2023-01-02", periods=220)
+    columns = [f"{index:06d}" for index in range(30)]
+    returns = pd.DataFrame(rng.normal(0.0005, 0.018, (220, 30)), index=dates, columns=columns)
+    close = 10.0 * (1.0 + returns).cumprod()
+    volume = pd.DataFrame(rng.lognormal(13, 0.5, (220, 30)), index=dates, columns=columns)
+    context = AlphaContext.from_fields(
+        {
+            "close": close,
+            "open": close * 1.001,
+            "high": close * 1.01,
+            "low": close * 0.99,
+            "volume": volume,
+            "amount": volume * close,
+            "returns": close.pct_change(fill_method=None),
+        },
+        close=close,
+    )
+    payload = period_returns_from_expression("rank(close)", context, horizon=20)
+    assert payload["schema"] == "factor_lab.alpha.v3.period_evidence.v1"
+    assert len(payload["period_returns"]) == payload["metrics"]["n_dates"]
+    assert all(isinstance(value, float) for value in payload["period_returns"])

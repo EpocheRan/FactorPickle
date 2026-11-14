@@ -396,8 +396,14 @@ def evaluate_long_only(
     spec: MetricsSpec | None = None,
     buy_fee_bps: float = 0.0,
     sell_fee_bps: float = 0.0,
+    return_series: bool = False,
 ) -> dict:
-    """Long-only lens; statistics follow the calibrated ``_ls_stats`` formulas."""
+    """Long-only lens; statistics follow the calibrated ``_ls_stats`` formulas.
+
+    ``return_series=True`` adds the exact period series used by the native
+    long-only lens so downstream deterministic referees can bootstrap the same
+    returns without re-implementing the formula.
+    """
     spec = (spec or ALPHA_GATE_SPEC).replace(
         horizon=int(horizon), cost=CostModel(bps=float(cost_bps), convention="two_leg")
     )
@@ -457,7 +463,7 @@ def evaluate_long_only(
 
     if not net_excess:
         nan = float("nan")
-        return {
+        payload = {
             "entry_rule": entry,
             "horizon": int(horizon),
             "cost_bps": float(cost_bps),
@@ -475,6 +481,12 @@ def evaluate_long_only(
                 None if not universe_sizes else float(np.mean(universe_sizes))
             ),
         }
+        if return_series:
+            payload["net_excess_series"] = []
+            payload["gross_excess_series"] = []
+            payload["top_return_series"] = []
+            payload["benchmark_return_series"] = []
+        return payload
 
     periods_per_year = TRADING_DAYS / max(1, int(horizon))
     stats = _ls_stats(
@@ -482,7 +494,7 @@ def evaluate_long_only(
         np.asarray(benchmark_returns, dtype="float64"),
         periods_per_year=periods_per_year,
     )
-    return {
+    payload = {
         "entry_rule": entry,
         "horizon": int(horizon),
         "cost_bps": float(cost_bps),
@@ -500,3 +512,10 @@ def evaluate_long_only(
             None if not universe_sizes else float(np.mean(universe_sizes))
         ),
     }
+    if return_series:
+        payload["net_excess_series"] = [float(value) for value in net_excess]
+        payload["gross_excess_series"] = [float(value) for value in gross_excess]
+        payload["top_return_series"] = [float(value) for value in top_returns]
+        payload["benchmark_return_series"] = [float(value) for value in benchmark_returns]
+        payload["turnover_series"] = [float(value) for value in turnovers]
+    return payload
