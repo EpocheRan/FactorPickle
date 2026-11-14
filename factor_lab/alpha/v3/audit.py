@@ -111,8 +111,8 @@ def _check_consistency(
         issues.append("promotion with non-clean identification")
     if evidence.get("decision") == "promote" and str(replication.get("status") or "") != "pass":
         issues.append("promotion without hidden replication pass")
-    if evidence.get("decision") == "promote" and str(calibration.get("status") or "") not in {"pass", "warn"}:
-        issues.append("promotion without calibration pass/warn")
+    if evidence.get("decision") == "promote" and str(calibration.get("status") or "") != "pass":
+        issues.append("promotion requires calibrated evidence (calibration status=pass)")
     # Decision rule must at least be coherent with feasibility.
     if feasibility.get("status") == "fail" and evidence.get("decision") == "promote":
         issues.append("promotion despite infeasible MDE > ROPE")

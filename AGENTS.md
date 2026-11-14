@@ -52,7 +52,9 @@ factors or run an Alpha campaign:
 
 The five model-facing roles are `PathFinder`, `Web Gateway`, `ML Planner`,
 `FactorBuilder`, and `Reader`. Runner, Research Runtime, Evaluator,
-Supervisor, Falsifier, Registrar and Allocator are deterministic services.
+Supervisor, Falsifier, Registrar, Allocator, DataGovernanceReferee,
+FeasibilityReferee, InferenceReferee, IdentificationReferee and PortfolioReferee
+are deterministic services.
 The agent runtime is DeepSeek Harness; do not build a separate agent runtime.
 The canonical protocol is emitted by `alpha team plan` under
 `campaign_protocol`.
