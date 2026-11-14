@@ -60,6 +60,8 @@ def _alpha_parser(sub: argparse._SubParsersAction) -> None:
             "cycle",
             "team",
             "behavior",
+            "program",
+            "v3-calibration",
         ],
         nargs="?",
         default="holdout",
@@ -122,6 +124,10 @@ def _alpha_parser(sub: argparse._SubParsersAction) -> None:
     parser.add_argument("--n-trials", type=int, default=276)
     parser.add_argument("--n-eff", type=int, default=145)
     parser.add_argument("--observations", type=int, default=148)
+    parser.add_argument("--program-id", default="")
+    parser.add_argument("--program-file", default="")
+    parser.add_argument("--program-action", choices=["create", "show", "state", "context", "scorecard", "audit"], default="show")
+    parser.add_argument("--track", choices=["discovery", "deployment"], default="discovery")
 
 
 def _run_alpha(args: argparse.Namespace) -> int:
@@ -184,6 +190,47 @@ def _run_alpha(args: argparse.Namespace) -> int:
             payload["universe"] = universe_summary(universe, policy)
         return payload
 
+    if args.action == "program":
+        from factor_lab.alpha.v3.memory import build_program_context
+        from factor_lab.alpha.v3.store import load_program_charter, load_program_state, save_program_charter
+
+        if args.program_action == "create":
+            if not args.program_file:
+                raise SystemExit("alpha program --program-action create requires --program-file")
+            payload = read_json(Path(args.program_file))
+            if not isinstance(payload, dict):
+                raise SystemExit("program file must contain a JSON object")
+            _print({"path": str(save_program_charter(payload))})
+            return 0
+        if not args.program_id:
+            raise SystemExit("alpha program requires --program-id")
+        if args.program_action == "show":
+            _print(load_program_charter(args.program_id))
+            return 0
+        if args.program_action == "state":
+            _print(load_program_state(args.program_id))
+            return 0
+        if args.program_action == "context":
+            _print(build_program_context(args.program_id))
+            return 0
+        if args.program_action == "scorecard":
+            from factor_lab.alpha.v3.scorecard import program_scorecard
+
+            _print(program_scorecard(args.program_id))
+            return 0
+        if args.program_action == "audit":
+            if not args.campaign_id:
+                raise SystemExit("alpha program --program-action audit requires --campaign-id")
+            from factor_lab.alpha.v3.audit import audit_campaign_v3
+
+            _print(audit_campaign_v3(args.campaign_id))
+            return 0
+        raise SystemExit(f"unknown program action: {args.program_action}")
+    if args.action == "v3-calibration":
+        from factor_lab.alpha.v3.calibration import run_calibration
+
+        _print(run_calibration())
+        return 0
     if args.action == "validate":
         if not args.expression:
             raise SystemExit("alpha validate requires --expression")
@@ -316,6 +363,16 @@ def _run_alpha(args: argparse.Namespace) -> int:
             return 0
         if not args.objective:
             raise SystemExit("alpha campaign requires --objective or --campaign-id")
+        if args.program_id:
+            from factor_lab.alpha.v3.pipeline import create_v3_campaign
+
+            _print(create_v3_campaign(
+                program_id=args.program_id,
+                objective=args.objective,
+                track=args.track,
+                max_rounds=args.max_rounds,
+            ))
+            return 0
         _print(controller.create(args.objective, max_rounds=args.max_rounds, budget=args.campaign_budget or None))
         return 0
     if args.action == "axes":

@@ -286,6 +286,10 @@ def audit_campaign(campaign_id: str, *, write: bool = False) -> dict[str, Any]:
 
     protocol_version = str(campaign.get("protocol_version") or (team or {}).get("protocol_version") or "")
     evidence["protocol_version"] = protocol_version or "legacy"
+    if protocol_version == "alpha-campaign-v3":
+        from factor_lab.alpha.v3.audit import audit_campaign_v3
+
+        return audit_campaign_v3(campaign_id, write=write)
     if protocol_version == "alpha-campaign-v2":
         gateway_role = role_by_name.get("web-gateway") or {}
         gateway_outputs = [Path(str(item)) for item in (gateway_role.get("outputs") or [])]

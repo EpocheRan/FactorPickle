@@ -82,6 +82,11 @@ Falsifier
 Registrar
 Allocator
 ML Runtime
+DataGovernanceReferee
+FeasibilityReferee
+InferenceReferee
+IdentificationReferee
+PortfolioReferee
 ```
 
 New session / new environment:
@@ -146,6 +151,50 @@ five DSH teammates:
 - **Violation**: a Lead-only campaign is a protocol violation and is invalid as
   research. Mechanical re-runs are allowed only when explicitly labeled
   `protocol: deterministic-maintenance` and must not generate new candidates.
+
+### 3.2 Program protocol (`alpha-campaign-v3`)
+
+Program-level research is the current protocol for new program work.  A
+campaign is the execution container; the program is the unit of inference and
+memory.
+
+Required artifacts in the campaign `team/` directory:
+
+```text
+program_charter.json          # program-side, in the program registry
+experiment_card.json
+feasibility.json
+decision_rule.json
+inference_plan.json
+identification_plan.json
+replication.json
+representation_plan.json
+portfolio_mandate.json        # deployment track only
+data_governance.json
+evidence_card.json
+calibration.json
+```
+
+`factor_lab/alpha/v3/` owns the schemas, deterministic referees, program state
+and audit.  The audit is `factor_lab.alpha.protocol_audit.v3`; preflight is
+`factor_lab.alpha.campaign_preflight.v3`.  A v3 campaign cannot be promoted on
+a Gate pass or a point estimate: feasibility, inference, identification,
+hidden replication and data governance must pass, and deployment additionally
+requires portfolio evidence.
+
+Commands:
+
+```powershell
+python -m factor_lab alpha program --program-action create --program-file program.json
+python -m factor_lab alpha campaign --objective "..." --program-id PROG-... --track discovery
+python -m factor_lab alpha campaign-audit --campaign-id CAMP-...
+python -m factor_lab alpha campaign-preflight --campaign-id CAMP-...
+python -m factor_lab alpha v3-calibration
+```
+
+Platform data governance is a separate control plane: FactorLab consumes
+contracts, snapshots, universes, quality and lineage through `data_interface`;
+it does not define its own copies.  See `docs/design/data_governance.md`.
 
 ## 4. Behavior is current-only
 

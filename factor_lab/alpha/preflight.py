@@ -34,6 +34,10 @@ def preflight(campaign_id: str) -> dict[str, Any]:
         return {"schema": "factor_lab.alpha.campaign_preflight.v1", "campaign_id": campaign_id, "ok": False, "issues": [f"missing {campaign_path}"], "warnings": [], "checks": {}}
     campaign = json.loads(campaign_path.read_text(encoding="utf-8"))
     checks["campaign_exists"] = True
+    if str(campaign.get("protocol_version") or "") == "alpha-campaign-v3":
+        from factor_lab.alpha.v3.preflight import preflight_v3
+
+        return preflight_v3(campaign_id)
     team_dir = root / "team"
     checks["team_manifest"] = (team_dir / "team_manifest.json").exists()
     if not checks["team_manifest"]:
