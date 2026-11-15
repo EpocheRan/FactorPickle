@@ -36,11 +36,12 @@ DATASETS: dict[str, tuple[str, ...]] = {
 
 WINDOW_START = datetime(2016, 1, 4)
 WINDOW_END = datetime(2025, 10, 31)
+MIGRATION_TIMESTAMP = datetime(2026, 11, 15)
 DATASET_VERSION = {"factor": "v2"}
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc).replace(microsecond=0, tzinfo=None)
+    return MIGRATION_TIMESTAMP
 
 
 def _json(payload: Any) -> str:
