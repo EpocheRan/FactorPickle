@@ -212,9 +212,12 @@ class ResearchMemory:
         return {}
 
     def campaign_facts(self, campaign_ids: Iterable[str] | None = None) -> list[dict[str, Any]]:
-        ids = [str(item) for item in campaign_ids] if campaign_ids is not None else sorted(
-            path.name for path in self.campaign_root.iterdir() if path.is_dir()
-        )
+        if campaign_ids is not None:
+            ids = [str(item) for item in campaign_ids]
+        elif not self.campaign_root.exists():
+            ids = []
+        else:
+            ids = sorted(path.name for path in self.campaign_root.iterdir() if path.is_dir())
         rows = []
         for campaign_id in ids:
             campaign = read_json(self._campaign_dir(campaign_id) / "campaign.json")

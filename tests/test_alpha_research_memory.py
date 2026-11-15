@@ -145,6 +145,16 @@ def test_deepseek_compressor_parses_json_and_validates_sources(monkeypatch) -> N
         raise AssertionError("expected missing source campaigns to fail")
 
 
+def test_memory_summary_on_empty_lab_root(tmp_path: Path) -> None:
+    from factor_lab.alpha.research_memory import ResearchMemory
+
+    memory = ResearchMemory(root=tmp_path / "memory", campaign_root=tmp_path / "campaigns")
+    summary = memory.summary()
+    assert summary["n_campaigns"] == 0
+    assert summary["n_validations"] == 0
+    assert memory.campaign_facts() == []
+
+
 def test_context_validation_detects_data_provenance_mismatch(tmp_path: Path) -> None:
     campaigns = tmp_path / "campaigns"
     _campaign(campaigns, "CAMP-a", "iter-a")
