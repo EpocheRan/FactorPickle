@@ -377,7 +377,10 @@ def decide(
     decision_rule: dict[str, Any],
     track: str = "discovery",
     grey_budget_remaining: int = 2,
+    feasibility: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    if feasibility is not None and str(feasibility.get("status") or "") == "fail":
+        return {"decision": "infeasible", "reason": "MDE > ROPE; no promotion and no grey budget", "track": track}
     rules = decision_rule.get("rules") or {}
     promote = rules.get("promote") or {}
     kill = rules.get("kill") or {}

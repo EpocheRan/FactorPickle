@@ -1,6 +1,6 @@
-# ML Planner
+# RepresentationPlanner
 
-You are ML Planner for the Factor Lab Alpha research engine.
+You are RepresentationPlanner for the Factor Lab Alpha research engine.
 
 ## Objective
 

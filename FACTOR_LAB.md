@@ -40,13 +40,13 @@ Instrument calibration: `python -m factor_lab alpha probe --codes <pool> --start
 All-research dashboard: `python -m factor_lab alpha report` reads campaign rounds, team outputs, memory, family ledger, probes, data axes and holdout policy and writes `output/deliverables/research_portfolio.html` plus a JSON sidecar.
 
 
-PathFinder research policy: default toward a fixed **5–8 component equal-weight rank composite** when the single-factor search is saturated or the available signals are weakly positive but economically complementary. Components must be named with direction and mechanism, fixed before evaluation, no fitted weights, no post-hoc component selection, no combination scan, and at most two candidates. A single-factor question remains allowed when it has a genuinely new mechanism/data axis, a clean event study, or a composite would only dilute it; PathFinder must state that reason. See `factor_lab/alpha/team/roles.json` `campaign_protocol.pathfinder_policy` and the PathFinder behavior files.
+ProgramLead research policy: no composite default. One campaign answers one falsifiable mechanism question with competing hypotheses (H1/H2) and a discriminating test, and pre-registers at most two candidates. A composite is admitted only with an explicit program rationale (`program_protocol.composite_default = forbidden_without_program_rationale`); a single-factor question is the default whenever it has a genuinely new mechanism/data axis or a clean event study. See `factor_lab/alpha/team/roles.json` `program_protocol` and the ProgramLead behavior files.
 
 Research evidence policy: **long-only primary, long-short diagnostic**. The mandate and promotion Gate use long-only net excess vs the eligible equal-weight benchmark after actual fees, PIT liquidity-1000 + smallest-30% size screen, 20d horizon. Coverage is part of the promotion Gate. Promotion requires long-only Gate + coverage + long-only program FDR + independent validation; long-short evidence is reported as a diagnostic (style/beta/short-leg realizability), not a promotion veto. See `campaign_protocol.research_evidence_policy` and `factor_lab/alpha/policy/mandate.json`.
 
-Pre-registration: `factor_lab.alpha.prereg` validates and freezes a PathFinder pre-registration with a hash before evaluation; FactorBuilder artifacts must match the frozen expressions exactly, and the campaign round records the hash.
+Pre-registration: `factor_lab.alpha.prereg` validates and freezes a ProgramLead pre-registration with a hash before evaluation. Program campaigns additionally bind the complete plan through `program_prereg.freeze_program_preregistration` into `team/pre_registration.frozen.json`; `program_execution` consumes that frozen plan and writes `execution_manifest.json` with realized turnover, rival/double-sort execution, regime splits, neutralization status and behavior hashes. `protocol_audit` rejects any executed artifact that differs from the frozen plan, any turnover above the pre-registered cap, any unexecuted rival, missing regime splits, stale behavior hashes, or a feasibility-fail decision that is not `infeasible`.
 
-ML uses explicit pre-registered features, never auto-injection. `python -m factor_lab alpha axes` includes an `ml` feature catalog; ML Planner should include expanded P0/P1 fields when relevant. PathFinder returns `ml_branch` and requests ML Planner after two campaigns without ML or after new axes; see `campaign_protocol.ml_planner_policy`. ML targets match the Gate entry rule (`close[t+h]/open[t+1]-1`), OOS admission reports both daily and overlap-adjusted t, and model cards keep raw/standardized coefficients and fold coefficients. Distillation supports two pre-registered modes: `projection` (fit rank-space weights to folded OOS scores) and `model_card` (export one model-card coefficient vector, normally with a single walk-forward split). The single-fold/single-vector protocol is source-tracked in `factor_lab/alpha/policy/singlefold.json`: n_splits=1, cs_rank features/target, model_card export, report-only fidelity, OOS test segment only, no 0.95 target. Fidelity is descriptive in report-only mode; a 0.95 gate must be pre-registered, never an automatic target. ML experiments are recorded in the unified trial sink and are never frozen as a branch.
+ML uses explicit pre-registered features, never auto-injection. `python -m factor_lab alpha axes` includes an `ml` feature catalog; RepresentationPlanner should include expanded P0/P1 fields when relevant. ProgramLead returns `ml_branch` and requests RepresentationPlanner after two campaigns without ML or after new axes; see `campaign_protocol.representation_planner_policy`. ML targets match the Gate entry rule (`close[t+h]/open[t+1]-1`), OOS admission reports both daily and overlap-adjusted t, and model cards keep raw/standardized coefficients and fold coefficients. Distillation supports two pre-registered modes: `projection` (fit rank-space weights to folded OOS scores) and `model_card` (export one model-card coefficient vector, normally with a single walk-forward split). The single-fold/single-vector protocol is source-tracked in `factor_lab/alpha/policy/singlefold.json`: n_splits=1, cs_rank features/target, model_card export, report-only fidelity, OOS test segment only, no 0.95 target. Fidelity is descriptive in report-only mode; a 0.95 gate must be pre-registered, never an automatic target. ML experiments are recorded in the unified trial sink and are never frozen as a branch.
 
 Default search includes the expanded P0/P1 axes: `alpha search` samples base OHLCV/valuation fields plus margin, moneyflow, financial quality and P1 event fields. ML plans remain explicit (features are pre-registered, not auto-expanded).
 
@@ -73,11 +73,11 @@ roster and contracts.
 
 ```text
 factor_lab/alpha/team/roles.json
-  pathfinder
-  web-gateway
-  ml-planner
-  factor-builder
-  reader
+  program-lead
+  evidence-scout
+  representation-planner
+  experiment-builder
+  evidence-extractor
 ```
 
 Each agent has one current behavior directory under
@@ -102,14 +102,14 @@ No previous session or absolute path is required.
 Every new `alpha-campaign-v2` campaign must delegate model-facing work to the
 five DSH teammates:
 
-- required per campaign: PathFinder research question + FactorBuilder artifact
-  + Web Gateway cited discovery + ML Planner decision (plan or explicit
+- required per campaign: ProgramLead research question + ExperimentBuilder artifact
+  + EvidenceScout cited discovery + RepresentationPlanner decision (plan or explicit
   falsifiable skip reason);
-- Reader is used when external sources need structured event extraction;
+- EvidenceExtractor is used when external sources need structured event extraction;
 - **one fresh team per campaign**: every campaign, including every adaptive
-  iteration, needs its own completed PathFinder/FactorBuilder/Web Gateway/ML
-  Planner tasks and its own campaign-scoped outputs; task ids and outputs may
-  not be reused across campaigns, and one PathFinder decision cannot be
+  iteration, needs its own completed ProgramLead/ExperimentBuilder/EvidenceScout/
+  RepresentationPlanner tasks and its own campaign-scoped outputs; task ids and outputs may
+  not be reused across campaigns, and one ProgramLead decision cannot be
   relabeled as several campaigns;
 - a pre-registration contains at most two candidates; one campaign is one
   research decision, not a batch of independent campaigns;
@@ -141,7 +141,7 @@ binding. See `factor_lab/alpha/team/CHANGE_CONTROL.md`.
 ## Engine
 
 ```text
-PathFinder / Web Gateway / ML Planner / FactorBuilder / Reader
+ProgramLead / EvidenceScout / RepresentationPlanner / ExperimentBuilder / EvidenceExtractor
   → Factor Library
   → Runner
   → Research Runtime
@@ -152,8 +152,8 @@ PathFinder / Web Gateway / ML Planner / FactorBuilder / Reader
   → long-only deployability / allocator
 ```
 
-Five model-facing roles only: PathFinder, Web Gateway, ML Planner,
-FactorBuilder, Reader. Runner, Research Runtime, Evaluator, Supervisor,
+Five model-facing roles only: ProgramLead, EvidenceScout, RepresentationPlanner,
+ExperimentBuilder, EvidenceExtractor. Runner, Research Runtime, Evaluator, Supervisor,
 Falsifier, Registrar, Allocator and ML Runtime are deterministic or tool
 services.
 
@@ -268,8 +268,8 @@ Do not add direct QuestDB/SQL access to Alpha. Data without PIT is not admitted.
   be non-deployable, but still trial-accounted.
 - Campaigns enforce max rounds, budget, duplicate stops and stop decisions.
 - ML is non-deep-learning only; purged walk-forward with embargo is required.
-- Web Gateway discoveries require cited sources; raw HTML is not passed to
-  PathFinder.
+- EvidenceScout discoveries require cited sources; raw HTML is not passed to
+  ProgramLead.
 
 ## State
 
@@ -277,7 +277,7 @@ Do not add direct QuestDB/SQL access to Alpha. Data without PIT is not admitted.
 output/factor_lab/
   alpha/          memory, search, confirm, campaigns, ml
   factors/        versioned runtime factor artifacts
-  discovery/      Web Gateway artifacts
+  discovery/      EvidenceScout artifacts
   hypotheses/     code pools
 ```
 

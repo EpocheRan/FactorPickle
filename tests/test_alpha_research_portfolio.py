@@ -29,7 +29,7 @@ def _seed(root: Path) -> None:
         "round_id": "R1",
         "round_number": 1,
         "research_question": "test",
-        "agents": ["pathfinder", "factor-builder"],
+        "agents": ["program-lead", "experiment-builder"],
         "team_tasks": ["task-1", "task-2"],
         "factor_refs": [{"factor_id": "cand-test", "family": "fam-test"}],
         "data_manifest": {"start": "2022-10-01", "end": "2025-10-31", "codes": 200, "rows": 946, "fields": ["close", "volume"], "services": ["market"], "data_hash": "abc123"},
@@ -40,8 +40,8 @@ def _seed(root: Path) -> None:
     artifact_dir = root / "factors" / "generated" / "fam-test" / "cand-test" / "v1"
     artifact_dir.mkdir(parents=True)
     (artifact_dir / "factor.dsl").write_text("rank(close)", encoding="utf-8")
-    (artifact_dir / "manifest.json").write_text(json.dumps({"factor_id": "cand-test", "family": "fam-test", "version": "v1", "spec": {"source_campaign": "CAMP-TEST", "agents": ["factor-builder"], "team_tasks": ["task-2"]}}), encoding="utf-8")
-    (campaign / "team" / "team_manifest.json").write_text(json.dumps({"schema": "factor_lab.alpha.team_manifest.v1", "campaign_id": "CAMP-TEST", "strict": True, "roles": [{"role": "pathfinder", "task_id": "task-1", "status": "completed"}, {"role": "factor-builder", "task_id": "task-2", "status": "completed", "n_artifacts": 1}]}), encoding="utf-8")
+    (artifact_dir / "manifest.json").write_text(json.dumps({"factor_id": "cand-test", "family": "fam-test", "version": "v1", "spec": {"source_campaign": "CAMP-TEST", "agents": ["experiment-builder"], "team_tasks": ["task-2"]}}), encoding="utf-8")
+    (campaign / "team" / "team_manifest.json").write_text(json.dumps({"schema": "factor_lab.alpha.team_manifest.v1", "campaign_id": "CAMP-TEST", "strict": True, "roles": [{"role": "program-lead", "task_id": "task-1", "status": "completed"}, {"role": "experiment-builder", "task_id": "task-2", "status": "completed", "n_artifacts": 1}]}), encoding="utf-8")
     memory = root / "alpha" / "memory"
     memory.mkdir(parents=True)
     (memory / "summary.json").write_text(json.dumps({"n_attempts": 1, "n_failures": 0}), encoding="utf-8")
@@ -56,7 +56,7 @@ def test_build_and_render_research_atlas(tmp_path) -> None:
     assert len(portfolio["campaigns"]) == 1
     campaign = portfolio["campaigns"][0]
     assert campaign["campaign_id"] == "CAMP-TEST"
-    assert "pathfinder" in campaign["agents_used"]
+    assert "program-lead" in campaign["agents_used"]
     assert campaign["ideas"]
     assert campaign["candidates"][0]["metrics"]["net_t"] == 1.2
     html = render_portfolio(portfolio)

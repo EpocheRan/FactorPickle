@@ -1,6 +1,6 @@
 {
   "schema": "factor_lab.alpha.behavior_contract.v1",
-  "agent": "reader",
+  "agent": "evidence-extractor",
   "type": "llm",
   "tier": "L4",
   "inputs": [

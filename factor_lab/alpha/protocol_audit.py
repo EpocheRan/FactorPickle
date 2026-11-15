@@ -26,6 +26,8 @@ ARTIFACT_KINDS = {
     "identification_plan.json": "identification_plan",
     "replication.json": "replication",
     "representation_plan.json": "representation_plan",
+    "portfolio_rule.json": "portfolio_rule",
+    "execution_manifest.json": "execution_manifest",
     "portfolio_mandate.json": "portfolio_mandate",
     "data_governance.json": "data_governance",
     "evidence_card.json": "evidence_card",
@@ -93,8 +95,10 @@ def _check_consistency(
         elif governance.get("ok") is False:
             issues.append("data governance artifact says fail but bundle passes")
     # Identification referee must agree with evidence and replication.
-    rival_results = replication.get("rival_results") or []
+    rival_results = (payloads.get("execution_manifest") or {}).get("rival_results") or replication.get("rival_results") or []
     placebo_p = replication.get("placebo_pvalue")
+    if placebo_p is None:
+        placebo_p = (evidence.get("identification") or {}).get("placebo_pvalue") or (payloads.get("execution_manifest") or {}).get("placebo_pvalue")
     if not rival_results and isinstance(identification_plan.get("rivals"), list):
         rival_results = [{"name": item, "status": "untested"} for item in identification_plan.get("rivals") or []]
     ident = identification_referee(
@@ -166,6 +170,90 @@ def audit_campaign(campaign_id: str, *, write: bool = False) -> dict[str, Any]:
     issues.extend(artifact_issues)
     _check_consistency(campaign=campaign, program=program, payloads=payloads, issues=issues)
     # Evidence/calibration explicit checks.
+    # v4 execution binding: the executed plan must equal the frozen plan.
+    frozen = None
+    try:
+        from factor_lab.alpha.program_prereg import (
+            compare_executed_artifact,
+            load_program_preregistration,
+            verify_program_preregistration,
+        )
+
+        frozen = load_program_preregistration(str(campaign.get("campaign_id") or ""))
+        if frozen is None:
+            issues.append("missing pre_registration.frozen.json")
+        else:
+            binding = verify_program_preregistration(str(campaign.get("campaign_id") or ""), frozen)
+            if not binding.get("ok"):
+                issues.extend(f"pre-registration: {item}" for item in binding.get("issues") or [])
+            if not (frozen.get("prereg_report") or {}).get("ok"):
+                issues.extend(f"prereg validation: {item}" for item in (frozen.get("prereg_report") or {}).get("issues") or ["not validated"])
+            for kind in ("experiment_card", "identification_plan", "inference_plan", "decision_rule", "representation_plan"):
+                actual = payloads.get(kind)
+                if actual is not None:
+                    issues.extend(compare_executed_artifact(frozen, kind, actual))
+            if frozen.get("rival_plan") != (payloads.get("execution_manifest") or {}).get("rival_plan"):
+                issues.append("execution rival_plan differs from frozen plan")
+    except Exception as exc:  # noqa: BLE001
+        issues.append(f"pre-registration binding failed: {exc}")
+    execution = payloads.get("execution_manifest") or {}
+    portfolio_rule = payloads.get("portfolio_rule") or {}
+    if execution:
+        turnover = execution.get("turnover")
+        cap = execution.get("turnover_cap")
+        if turnover is None or cap is None:
+            issues.append("execution manifest missing turnover/turnover_cap")
+        elif float(turnover) > float(cap) + 1e-12:
+            issues.append(f"realized turnover {turnover} exceeds cap {cap}")
+        if execution.get("buffer") != portfolio_rule.get("buffer"):
+            issues.append("execution buffer differs from portfolio_rule")
+        if execution.get("pre_registration_hash") != (frozen or {}).get("combined_hash"):
+            issues.append("execution manifest pre_registration_hash mismatch")
+        rival_plan = execution.get("rival_plan") or []
+        rival_results = execution.get("rival_results") or []
+        result_names = {str(row.get("name")) for row in rival_results}
+        for spec in rival_plan:
+            name = str(spec.get("name") or "")
+            if name not in result_names:
+                issues.append(f"pre-registered rival not executed: {name}")
+            if spec.get("method") == "double_sort":
+                row = next((item for item in rival_results if str(item.get("name")) == name), {})
+                if not row.get("terciles"):
+                    issues.append(f"double-sort rival has no tercile execution: {name}")
+        regime_splits = execution.get("regime_splits") or []
+        if len(regime_splits) < 2:
+            issues.append("execution manifest needs at least 2 regime/subsample splits")
+        else:
+            signs = []
+            for row in regime_splits:
+                value = row.get("annualized_net_excess")
+                if value is not None:
+                    signs.append(1 if float(value) >= 0 else -1)
+            if len(signs) >= 2 and max(signs.count(1), signs.count(-1)) < 2:
+                issues.append("regime splits do not have >=2/3 same sign")
+        neutral = execution.get("neutralization") or {}
+        if not neutral.get("status"):
+            issues.append("execution manifest has no neutralization status")
+        if neutral.get("status") == "unavailable" and evidence.get("decision") == "promote":
+            issues.append("promotion requires neutralized counterpart or explicit approved waiver")
+        behavior = execution.get("behavior") or {}
+        if not behavior:
+            issues.append("execution manifest has no behavior hashes")
+        else:
+            from factor_lab.alpha.team.behavior import load_behavior
+
+            for agent, recorded in behavior.items():
+                try:
+                    current = load_behavior(str(agent)).get("behavior_hash")
+                except Exception as exc:  # noqa: BLE001
+                    issues.append(f"behavior {agent} unavailable: {exc}")
+                    continue
+                if current != recorded:
+                    issues.append(f"behavior hash mismatch for {agent}")
+    if evidence.get("decision") == "grey" and feasibility.get("status") == "fail":
+        issues.append("feasibility fail must terminate as infeasible, not grey")
+    if evidence.get("decision") == "infeasible" and feasibility.get("status") != "fail":
+        issues.append("infeasible decision without feasibility fail")
     evidence_card = payloads.get("evidence_card") or {}
     replication_payload = payloads.get("replication") or {}
     hidden_slice_id = str(replication_payload.get("hidden_slice_id") or "")
@@ -187,7 +275,7 @@ def audit_campaign(campaign_id: str, *, write: bool = False) -> dict[str, Any]:
             issues.append(f"hidden replication access verification failed: {exc}")
     if evidence_card.get("decision") == "promote" and not hidden_slice_id:
         issues.append("promotion requires an authorized hidden replication slice")
-    if evidence_card.get("decision") not in {"promote", "kill", "grey", "insufficient_evidence"}:
+    if evidence_card.get("decision") not in {"promote", "kill", "grey", "insufficient_evidence", "infeasible"}:
         issues.append("evidence_card has invalid decision")
     calibration = payloads.get("calibration") or {}
     if calibration.get("status") == "fail":
@@ -203,6 +291,10 @@ def audit_campaign(campaign_id: str, *, write: bool = False) -> dict[str, Any]:
             issues.append(message)
         else:
             warnings.append(message)
+    if program_id and state.get("schema") != "factor_lab.alpha.program_state.v2":
+        issues.append("program_state must be v2")
+    if evidence_card.get("decision") in {"grey", "infeasible"} and not state.get("next_action"):
+        issues.append("grey/infeasible decision has no programmatic next_action")
     result = {
         "schema": PROGRAM_AUDIT_SCHEMA,
         "campaign_id": campaign_id,

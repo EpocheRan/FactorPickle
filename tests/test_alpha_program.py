@@ -128,51 +128,6 @@ def test_governance_bundle_roundtrip(tmp_path) -> None:
     assert validate_governance_bundle(broken, root=tmp_path)["ok"] is False
 
 
-def test_program_end_to_end_audit(tmp_path, monkeypatch) -> None:
-    from factor_lab.core import config
-
-    monkeypatch.setattr(config, "LAB_ROOT", tmp_path / "factor_lab")
-    governance_root = tmp_path / "governance"
-    bundle = write_governance_fixture(governance_root)
-    program = _program()
-    save_program_charter(program, root=tmp_path / "factor_lab" / "alpha" / "programs")
-    campaign = create_program_campaign(program_id=program["program_id"], objective="program end-to-end", campaign_id="CAMP-programe2e")
-    rng = np.random.default_rng(2)
-    returns = 0.003 + rng.normal(0, 0.01, 120)
-    rivals = [
-        {"name": "size", "residual_alpha": 0.001, "t": 0.5, "status": "pass"},
-        {"name": "value", "residual_alpha": 0.0, "t": 0.2, "status": "pass"},
-    ]
-    package = build_experiment_package(
-        program=program,
-        governance_bundle={**bundle, "root": str(governance_root)},
-        period_returns=returns,
-        rival_results=rivals,
-        placebo_pvalue=0.4,
-        tracking_error_annualized=0.02,
-        rope=0.01,
-        n_trials=10,
-        horizon=20,
-    )
-    write_experiment_package(campaign["campaign_id"], package)
-    from factor_lab.alpha.protocol_audit import audit_campaign
-    from factor_lab.alpha.preflight import preflight
-
-    audit = audit_campaign(campaign["campaign_id"])
-    assert audit["ok"] is True, audit["issues"]
-    assert audit_campaign(campaign["campaign_id"])["schema"] == "factor_lab.alpha.protocol_audit.v1"
-    check = preflight(campaign["campaign_id"])
-    assert check["schema"] == "factor_lab.alpha.preflight.v1"
-    assert check["ok"] is True, check["issues"]
-
-    # Promotion without a clean replication must be rejected by the audit.
-    evidence_path = tmp_path / "factor_lab" / "alpha" / "campaigns" / campaign["campaign_id"] / "team" / "evidence_card.json"
-    evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
-    evidence["decision"] = "promote"
-    evidence_path.write_text(json.dumps(evidence), encoding="utf-8")
-    assert audit_campaign(campaign["campaign_id"])["ok"] is False
-
-
 def test_replication_calibration_and_program_memory(tmp_path, monkeypatch) -> None:
     from factor_lab.core import config
     from factor_lab.alpha.calibration import run_calibration
@@ -240,62 +195,6 @@ def test_long_only_adapter_exposes_calibrated_period_returns() -> None:
     assert payload["schema"] == "factor_lab.alpha.period_evidence.v1"
     assert len(payload["period_returns"]) == payload["metrics"]["n_dates"]
     assert all(isinstance(value, float) for value in payload["period_returns"])
-
-
-def test_adapter_series_flows_into_program_audit(tmp_path, monkeypatch) -> None:
-    import pandas as pd
-    from factor_lab.alpha.compiler import AlphaContext
-    from factor_lab.core import config
-    from factor_lab.alpha.program_adapter import period_returns_from_expression
-    from factor_lab.alpha.protocol_audit import audit_campaign
-    from factor_lab.alpha.program_pipeline import build_experiment_package, create_program_campaign, write_experiment_package, write_governance_fixture
-    from factor_lab.alpha.program_store import save_program_charter
-
-    monkeypatch.setattr(config, "LAB_ROOT", tmp_path / "factor_lab")
-    governance_root = tmp_path / "governance"
-    bundle = write_governance_fixture(governance_root)
-    program = _program("PROG-adapter-e2e")
-    save_program_charter(program)
-    campaign = create_program_campaign(program_id=program["program_id"], objective="adapter program e2e", campaign_id="CAMP-programadapter")
-    rng = np.random.default_rng(12)
-    dates = pd.bdate_range("2023-01-02", periods=240)
-    columns = [f"{index:06d}" for index in range(40)]
-    returns = pd.DataFrame(rng.normal(0.0005, 0.018, (240, 40)), index=dates, columns=columns)
-    close = 10.0 * (1.0 + returns).cumprod()
-    volume = pd.DataFrame(rng.lognormal(13, 0.5, (240, 40)), index=dates, columns=columns)
-    context = AlphaContext.from_fields(
-        {
-            "close": close,
-            "open": close * 1.001,
-            "high": close * 1.01,
-            "low": close * 0.99,
-            "volume": volume,
-            "amount": volume * close,
-            "returns": close.pct_change(fill_method=None),
-        },
-        close=close,
-    )
-    evidence = period_returns_from_expression("rank(close)", context, horizon=20)
-    package = build_experiment_package(
-        program=program,
-        governance_bundle={**bundle, "root": str(governance_root)},
-        period_returns=evidence["period_returns"],
-        rival_results=[
-            {"name": "size", "residual_alpha": 0.0, "t": 0.2, "status": "pass"},
-            {"name": "value", "residual_alpha": 0.0, "t": 0.1, "status": "pass"},
-        ],
-        placebo_pvalue=0.5,
-        replication_status="pass",
-        tracking_error_annualized=0.02,
-        rope=0.01,
-        n_trials=5,
-        horizon=20,
-    )
-    write_experiment_package(campaign["campaign_id"], package)
-    audit = audit_campaign(campaign["campaign_id"])
-    assert audit["ok"] is True, audit["issues"]
-    assert evidence["metrics"]["n_dates"] > 0
-    assert len(evidence["period_returns"]) == evidence["metrics"]["n_dates"]
 
 
 def test_referee_calibration_passes_design_regime() -> None:

@@ -1,6 +1,6 @@
 """Deterministic pre-registration validation and freeze for Alpha campaigns.
 
-The model-facing PathFinder proposes the hypotheses and exact DSL expressions.
+The model-facing ProgramLead proposes the hypotheses and exact DSL expressions.
 This module only validates them (no evaluation, no labels) and writes a frozen,
 hash-addressed copy before the deterministic Runner evaluates anything.  It is
 a governance service, not a factor generator.
@@ -82,7 +82,7 @@ def validate_pre_registration(payload: dict[str, Any], *, campaign_id: str | Non
             issues.append(f"{family_id}: family is not registered in policy/families.json; register it before pre-registration")
         family_ids.add(family_id)
         if not family.get("pre_registered"):
-            # PathFinder files may omit the flag; the freeze sets it.
+            # ProgramLead files may omit the flag; the freeze sets it.
             family["pre_registered"] = True
         candidates = family.get("candidates") or []
         if not isinstance(candidates, list) or not candidates:

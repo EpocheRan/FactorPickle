@@ -1,6 +1,6 @@
 {
   "schema": "factor_lab.alpha.behavior_contract.v1",
-  "agent": "pathfinder",
+  "agent": "program-lead",
   "type": "llm",
   "tier": "L0",
   "inputs": [
@@ -24,7 +24,9 @@
     "feasibility_inputs",
     "decision_rule",
     "identification_plan",
-    "inference_plan"
+    "inference_plan",
+    "portfolio_rule",
+    "pre_registration"
   ],
   "allowed_tools": [],
   "forbidden": [
@@ -44,7 +46,9 @@
     "no_program_charter",
     "point_estimate_promotion",
     "missing_competing_hypotheses",
-    "missing_identification_plan"
+    "missing_identification_plan",
+    "missing_frozen_pre_registration",
+    "template_overwrite"
   ],
   "stop_conditions": [
     "duplicate_question",
@@ -67,12 +71,15 @@
     "compressor": "optional_llm_narrative_only"
   },
   "decision": "program",
-  "v3_program_policy": {
+  "program_policy": {
     "default": "hypothesis_first_program_research",
     "require_competing_hypotheses": 2,
     "require_identification_plan": true,
     "require_inference_plan": true,
     "require_data_governance_bundle": true,
-    "composite_default": "forbidden_without_program_rationale"
+    "composite_default": "forbidden_without_program_rationale",
+    "require_portfolio_rule": true,
+    "require_frozen_pre_registration": true,
+    "feasibility_fail_terminal": "infeasible"
   }
 }

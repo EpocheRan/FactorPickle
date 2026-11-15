@@ -6,11 +6,11 @@ research loop with five model-facing roles and a set of non-LLM services.
 ## Roles
 
 ```text
-PathFinder
-Web Gateway
-ML Planner
-FactorBuilder
-Reader
+ProgramLead
+EvidenceScout
+RepresentationPlanner
+ExperimentBuilder
+EvidenceExtractor
 ```
 
 Runner, Research Runtime, Evaluator, Supervisor, Falsifier, Registrar,
@@ -20,8 +20,8 @@ Gate verdicts.
 ## Loop
 
 ```text
-PathFinder / Web Gateway
-  → FactorBuilder
+ProgramLead / EvidenceScout
+  → ExperimentBuilder
   → Factor Library
   → Runner
   → Research Runtime
@@ -110,12 +110,12 @@ Alpha reads panels through `DataInterfaceGateway` and `build_factor_panel`.
 Research modules never access QuestDB directly. All mutable state is under
 `output/factor_lab`.
 
-PathFinder defaults to a fixed 5–8 component equal-weight rank composite when single-factor evidence is saturated or components are economically complementary; single-factor questions need a concrete new-mechanism/event reason. Components are fixed before evaluation; no fitted weights, post-hoc selection or combination scans.
+ProgramLead defaults to a single-factor mechanism question; a composite is admitted only with an explicit program rationale. Components are fixed before evaluation; no fitted weights, post-hoc selection or combination scans. Every program campaign freezes its full exercise plan in `team/pre_registration.frozen.json` before evaluation: experiment card, representation, inference, identification, decision rule, portfolio rule (including buffer and turnover cap), rival plan and factor package. `program_execution` writes `execution_manifest.json` with realized turnover, every rival/double-sort result, regime splits, neutralization status and behavior hashes. `protocol_audit` rejects artifact/hash divergence, turnover above cap, unexecuted rivals, missing regime splits, stale behavior and feasibility-fail decisions that are not `infeasible`; feasibility-fail consumes no grey budget and records a programmatic next action.
 
 
 ## Per-campaign full team protocol
 
-Every campaign, including every adaptive iteration, must have its own completed PathFinder, FactorBuilder, Web Gateway and ML Planner tasks with campaign-scoped outputs. Task ids and outputs cannot be reused across campaigns; one PathFinder decision cannot be relabeled as several campaigns. A pre-registration may contain at most two candidates. `protocol_audit` is binding.
+Every campaign, including every adaptive iteration, must have its own completed ProgramLead, ExperimentBuilder, EvidenceScout and RepresentationPlanner tasks with campaign-scoped outputs. Task ids and outputs cannot be reused across campaigns; one ProgramLead decision cannot be relabeled as several campaigns. A pre-registration may contain at most two candidates. `protocol_audit` is binding.
 
 ## Long-only primary evidence (current)
 

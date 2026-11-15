@@ -70,5 +70,5 @@ output/factor_lab/alpha/memory/
 ```
 
 `team/research_context.json` lives under each campaign's team directory and is
-the context read by PathFinder; campaign audit checks its source hashes, hard
+the context read by ProgramLead; campaign audit checks its source hashes, hard
 negatives and data provenance.

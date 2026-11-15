@@ -64,11 +64,11 @@ agent execution framework.
 The five model-facing roles are:
 
 ```text
-pathfinder
-web-gateway
-ml-planner
-factor-builder
-reader
+program-lead
+evidence-scout
+representation-planner
+experiment-builder
+evidence-extractor
 ```
 
 Deterministic services:
@@ -120,9 +120,9 @@ the program is the unit of inference and memory. The portable policy is
 Every new campaign or research round MUST delegate model-facing work to the
 five DSH teammates:
 
-- **Required per campaign**: a PathFinder research question, a FactorBuilder
-  artifact, a Web Gateway cited discovery map, and an ML Planner decision.
-- **Use when needed**: Reader for structured evidence extraction from cited
+- **Required per campaign**: a ProgramLead research question, a ExperimentBuilder
+  artifact, a EvidenceScout cited discovery map, and an RepresentationPlanner decision.
+- **Use when needed**: EvidenceExtractor for structured evidence extraction from cited
   sources. The Gateway step must record "no new external evidence" rather than
   silently skip.
 - **Delegation mechanics**: one shared task per delegated role, claimed and
@@ -143,6 +143,7 @@ Required program artifacts in the campaign `team/` directory:
 
 ```text
 program_charter.json          # program-side, in the program registry
+pre_registration.frozen.json  # immutable plan + per-artifact hashes + prereg report
 experiment_card.json
 feasibility.json
 decision_rule.json
@@ -150,26 +151,43 @@ inference_plan.json
 identification_plan.json
 replication.json
 representation_plan.json
+portfolio_rule.json
+execution_manifest.json       # realized turnover/rivals/regimes/neutralization/behavior
 portfolio_mandate.json        # deployment track only
 data_governance.json
 evidence_card.json
 calibration.json
 ```
 
+The frozen pre-registration is written before evaluation by
+`program_prereg.freeze_program_preregistration`. Execution reads it through
+`program_execution.execute_frozen_experiment`; deterministic assembly must
+consume the frozen plan and must not substitute default representation,
+decision-rule, experiment-card or rival slots. `execution_manifest.json` binds
+the realized turnover to the pre-registered turnover cap, records every rival
+execution (including double sorts), every regime/subsample split, the explicit
+neutralization status and the behavior hashes. A feasibility-fail experiment
+terminates as `infeasible`, consumes no grey budget and records `next_action`
+in `program_state.v2`.
+
 The modules live directly under `factor_lab/alpha/`:
 
 ```text
 program_schema.py       schemas + validators
 program_store.py        program registry / campaign artifacts / state
+program_prereg.py       immutable pre-registration freeze + execution binding
+program_execution.py    frozen-plan execution and execution manifest
+program_rivals.py       spanning, double-sort and regime execution
 referees.py             feasibility / inference / identification / portfolio / governance
 program_replication.py  hidden-partition replication
 calibration.py          known-alpha / null synthetic worlds
 program_memory.py       program state / context
 program_pipeline.py     deterministic artifact assembly
-protocol_audit.py       program protocol audit
-preflight.py            program preflight
+protocol_audit.py       program protocol execution audit
+preflight.py            program preflight + behavior gate
 program_scorecard.py    program acceptance metrics
 program_adapter.py      calibrated long-only period evidence
+behavior_gate.py        deterministic behavior-suite gate
 ```
 
 A campaign cannot be promoted on a Gate pass or a point estimate:
@@ -287,7 +305,7 @@ the daily panel. P0/P1 field coverage is recorded under
 - The family ledger is frozen once into `output/factor_lab/alpha/families/ledger_snapshot.json`; evaluations use the snapshot hash. Re-freezing is an explicit `refresh=True` action and changes the denominator identity.
 - Every pre-registration declares its evaluation conditions, has at most 10 candidates, and every used family must be registered in `policy/families.json`. Freeze rejects `require_prereg=False` and Q overrides, and selects the latest recorded trial rather than the largest sample.
 - Each campaign round records `evaluation_universe` with schema `factor_lab.alpha.evaluation_universe.v1`; `kind` is `full_panel` or `custom_mask` and the nested universe summary is the auditable PIT mask. The field is first-class, not a team-manifest workaround.
-- P0 data axes are the single field registry used by PathFinder (pre-registration) and ML Planner: expanded `valuation` fields (`dividend_yield`, `earnings_yield`, `pcf_ttm`, `pfcf`, `ev_*`, `p_nwc`, ...), `share_structure` (`total_share`, `float_share`), `security_master.list_days`, `index_membership.index_weight_*`, `tradability` (`up_limit`, `down_limit`, `is_suspended`), the moneyflow/margin flow decomposition, and the three-statement detail fields (`fin_total_revenue`, `fin_net_debt`, `fin_capital_expenditure`, ...) are admitted once the panel provides them. Do not maintain a separate ML-only field list.
+- P0 data axes are the single field registry used by ProgramLead (pre-registration) and RepresentationPlanner: expanded `valuation` fields (`dividend_yield`, `earnings_yield`, `pcf_ttm`, `pfcf`, `ev_*`, `p_nwc`, ...), `share_structure` (`total_share`, `float_share`), `security_master.list_days`, `index_membership.index_weight_*`, `tradability` (`up_limit`, `down_limit`, `is_suspended`), the moneyflow/margin flow decomposition, and the three-statement detail fields (`fin_total_revenue`, `fin_net_debt`, `fin_capital_expenditure`, ...) are admitted once the panel provides them. Do not maintain a separate ML-only field list.
 - ML features may be raw PIT fields or validated deterministic DSL feature expressions (for example `rank(div(fin_net_income, fin_total_assets))`, `ts_std(returns, 20)`, `div(ts_mean(abs(returns),20), ts_mean(amount,20))`). The runtime compiles expressions on the evaluation context, so long-lookback features keep their warmup; raw fields are never auto-injected.
 - The ML result includes a deterministic long-only construction block built from OOS scores: top-quintile equal weight, next-open entry, actual A-share buy/sell fees. It is deployability evidence, not a promotion gate.
 - Universe is point-in-time: eligibility uses trailing data only. Delisted,
@@ -312,7 +330,7 @@ the daily panel. P0/P1 field coverage is recorded under
 - Every label-touching candidate and ML experiment is trial-accounted; search/dev/ML/holdout events are mirrored to the append-only `output/factor_lab/alpha/trial_events.jsonl` sink.
 - Freeze requires a verified frozen pre-registration containing the candidate expression and rejects Q overrides. Confirmation is refused once any holdout use is recorded (`holdout_uses.jsonl`).
 - Pre-registration is frozen with a hash before evaluation; artifacts must match the frozen expressions exactly. Attempts record `family_id` and `pre_registered`.
-- ML features are explicit and pre-registered; the runtime validates that expanded P0/P1 fields exist, but never auto-injects them. PathFinder must expose `ml_branch` and route to ML Planner after two ML-free campaigns or when expanded axes changed.
+- ML features are explicit and pre-registered; the runtime validates that expanded P0/P1 fields exist, but never auto-injects them. ProgramLead must expose `ml_branch` and route to RepresentationPlanner after two ML-free campaigns or when expanded axes changed.
 - Event features carry the disclosure/trade date already present as `ts`; the p1_events adapter applies exactly one trading-day lag. Do not apply a second arbitrary lag in factor expressions.
 - Red Team failure cannot become a candidate.
 - Research uses long-short signal evidence; deployment is long-only. Portfolio construction uses `policy/portfolio.json`; execution uses `policy/execution.json`. Neither layer may silently fabricate ST/new/delisting/suspension flags.

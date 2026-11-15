@@ -35,9 +35,9 @@ factor_lab/
 
 | 角色 | 职责 |
 |---|---|
-| PathFinder | 从研究历史、数据覆盖和发现结果中选择方向 |
-| Web Gateway | 生成检索问题、接收 DSH 检索结果并保留 URL 引用 |
-| FactorBuilder | 生成版本化因子代码、spec、测试并写入 Lab 因子库 |
+| ProgramLead | 从研究历史、数据覆盖和发现结果中选择方向 |
+| EvidenceScout | 生成检索问题、接收 DSH 检索结果并保留 URL 引用 |
+| ExperimentBuilder | 生成版本化因子代码、spec、测试并写入 Lab 因子库 |
 | Runner | 选择数据、构建 Panel、执行一次预注册实验 |
 | ML Engine | 非深度学习 walk-forward 实验与信号准入 |
 | Evaluator | 调用 Research Module 生成 `FactorReport`，执行审计与评级 |
@@ -103,7 +103,7 @@ python -m factor_lab campaign start --objective "研究因子"
 
 ## 命令
 
-> 研究入口只接受 PathFinder plan。没有静态 idea 目录，也没有历史因子兼容层。
+> 研究入口只接受 ProgramLead plan。没有静态 idea 目录，也没有历史因子兼容层。
 
 ```powershell
 python -m factor_lab bootstrap --research
@@ -153,7 +153,7 @@ python -m factor_lab maintenance clean --apply
 - `output/factor_lab/ledger/`
 - `output/factor_lab/dashboard/`
 - `output/factor_lab/discovery/` 的实际检索结果
-- `output/factor_lab/factors/generated/`：Agent/FactorBuilder 生成的因子代码、spec、测试、manifest
+- `output/factor_lab/factors/generated/`：Agent/ExperimentBuilder 生成的因子代码、spec、测试、manifest
 
 生成因子是本地研究数据，不是可移植设计资产；不要复制或移动到 Git 仓库。
 
@@ -184,7 +184,7 @@ python -m factor_lab doctor
 ## 研究上下文
 
 `research_context.json` 汇总历史实验、失败构造、数据覆盖、来源引用、ML 结果和 agent trace；
-PathFinder 必须基于它提案，并声明 `informed_by` 与 `differentiation`。
+ProgramLead 必须基于它提案，并声明 `informed_by` 与 `differentiation`。
 
 ## Campaign 规则
 
@@ -245,12 +245,12 @@ Factor Lab 的研究角色由 DSH durable teammates 承担：
 
 | Teammate | 职责 |
 |---|---|
-| `pathfinder` | 选择研究方向和下一轮动作 |
-| `web-gateway` | 外部检索、保留 URL 引用、生成 discovery map |
-| `factor-builder` | 生成因子代码、spec、测试并写入 Lab 因子库 |
+| `program-lead` | 选择研究方向和下一轮动作 |
+| `evidence-scout` | 外部检索、保留 URL 引用、生成 discovery map |
+| `experiment-builder` | 生成因子代码、spec、测试并写入 Lab 因子库 |
 | `runner` | 选择 codes 和数据窗口，通过 data_interface 执行一次实验 |
 | `evaluator` | 解释评级/审计，检查口径一致性，给出 caveats |
-| `ml-planner` | 设计非 Deep Learning 实验方案 |
+| `representation-planner` | 设计非 Deep Learning 实验方案 |
 | `ml-monitor` | 检查 leakage、over-search、成本与可解释性 |
 | `supervisor` | 审计预算、provenance、gate 和 agent 行为 |
 

@@ -64,25 +64,25 @@ KNOWN_CONCLUSIONS = {
     str(key): str(value) for key, value in (_ANNOTATIONS.get("known_conclusions") or {}).items()
 }
 ROLES = [
-    ("pathfinder", "PathFinder"),
-    ("web-gateway", "Web Gateway"),
-    ("ml-planner", "ML Planner"),
-    ("factor-builder", "FactorBuilder"),
-    ("reader", "Reader"),
+    ("program-lead", "ProgramLead"),
+    ("evidence-scout", "EvidenceScout"),
+    ("representation-planner", "RepresentationPlanner"),
+    ("experiment-builder", "ExperimentBuilder"),
+    ("evidence-extractor", "EvidenceExtractor"),
 ]
 ROLE_LABELS = dict(ROLES)
 ROLE_FILES = {
-    "pathfinder_question.json": "pathfinder",
-    "pre_registration.json": "pathfinder",
-    "pre_registration.frozen.json": "pathfinder",
-    "discovery_brief.json": "pathfinder",
-    "pathfinder_output.json": "pathfinder",
-    "pathfinder_brief_source.json": "pathfinder",
-    "web_gateway_map.json": "web-gateway",
-    "discovery_map.normalized.json": "web-gateway",
-    "ml_planner_plan.json": "ml-planner",
-    "factor_builder.json": "factor-builder",
-    "reader_events.json": "reader",
+    "pathfinder_question.json": "program-lead",
+    "pre_registration.json": "program-lead",
+    "pre_registration.frozen.json": "program-lead",
+    "discovery_brief.json": "program-lead",
+    "pathfinder_output.json": "program-lead",
+    "pathfinder_brief_source.json": "program-lead",
+    "web_gateway_map.json": "evidence-scout",
+    "discovery_map.normalized.json": "evidence-scout",
+    "ml_planner_plan.json": "representation-planner",
+    "factor_builder.json": "experiment-builder",
+    "reader_events.json": "evidence-extractor",
 }
 
 
@@ -312,14 +312,14 @@ def _agent_evidence(
         role = ROLE_FILES.get(path.name)
         if role:
             evidence[role]["files"].append(str(path))
-            if role == "reader" and isinstance(payload, dict):
+            if role == "evidence-extractor" and isinstance(payload, dict):
                 evidence[role]["notes"].append(f"{len(payload.get('documents') or [])} documents")
     for artifact in artifacts:
         spec = artifact.get("spec") or {}
         if str(spec.get("source_campaign") or "") != campaign_id:
             continue
-        evidence["factor-builder"]["notes"].append(f"artifact {artifact.get('factor_id')}")
-        evidence["factor-builder"]["files"].append(str(artifact.get("manifest_path") or ""))
+        evidence["experiment-builder"]["notes"].append(f"artifact {artifact.get('factor_id')}")
+        evidence["experiment-builder"]["files"].append(str(artifact.get("manifest_path") or ""))
         spec_agents = [str(item) for item in (spec.get("agents") or []) if item in evidence]
         spec_tasks = [str(item) for item in (spec.get("team_tasks") or []) if item]
         for agent, task in zip(spec_agents, spec_tasks):
@@ -336,11 +336,11 @@ def _agent_evidence(
         for agent, task in zip(agents, tasks):
             if agent in evidence and task:
                 evidence[agent]["tasks"].add(task)
-    # A P2 run may carry the ML Planner plan from an earlier campaign; record the
+    # A P2 run may carry the RepresentationPlanner plan from an earlier campaign; record the
     # dependency generically when the team artifact exists.
     source = next((p for p, v in team_files if p.name == "p2_run.json"), None)
     if source:
-        evidence["ml-planner"]["notes"].append("reused pre-registered plan from prior campaign")
+        evidence["representation-planner"]["notes"].append("reused pre-registered plan from prior campaign")
     for row in evidence.values():
         row["tasks"] = sorted(row["tasks"])
         row["files"] = sorted(set(row["files"]))
@@ -353,29 +353,29 @@ def _extract_ideas(campaign: dict[str, Any], team_files: list[tuple[Path, Any]],
     ideas: list[dict[str, Any]] = []
     for path, payload in team_files:
         role = ROLE_FILES.get(path.name)
-        if role == "pathfinder":
+        if role == "program-lead":
             if isinstance(payload, dict) and payload.get("research_question"):
                 ideas.append({"agent": role, "kind": "research question", "title": _clean(payload.get("research_question"), 300), "detail": "；".join(_collect_strings(payload)), "source": path})
             for family in (payload.get("families") or []) if isinstance(payload, dict) else []:
                 for candidate in family.get("candidates") or []:
-                    ideas.append({"agent": "factor-builder", "kind": "pre-registered candidate", "title": f"{family.get('family_id')} / {candidate.get('candidate_id')}", "detail": str(candidate.get("expression") or ""), "source": path})
+                    ideas.append({"agent": "experiment-builder", "kind": "pre-registered candidate", "title": f"{family.get('family_id')} / {candidate.get('candidate_id')}", "detail": str(candidate.get("expression") or ""), "source": path})
             for mechanism in (payload.get("candidate_mechanisms") or []) if isinstance(payload, dict) else []:
                 ideas.append({"agent": role, "kind": "candidate mechanism", "title": _clean(mechanism.get("mechanism"), 220), "detail": "；".join(mechanism.get("kill_criteria") or []), "source": path})
-        elif role == "web-gateway":
+        elif role == "evidence-scout":
             if isinstance(payload, dict):
                 leads = payload.get("leads") or []
                 titles = [_clean(lead.get("title"), 140) for lead in leads[:4] if isinstance(lead, dict)]
                 ideas.append({"agent": role, "kind": "cited discovery map", "title": f"{len(leads)} leads / {len(payload.get('sources') or [])} sources", "detail": "；".join(titles), "source": path})
-        elif role == "ml-planner":
+        elif role == "representation-planner":
             if isinstance(payload, dict):
                 ideas.append({"agent": role, "kind": "ML experiment plan", "title": _clean(payload.get("hypothesis"), 260), "detail": f"features={', '.join(payload.get('features') or [])} | {payload.get('model_family')} / {payload.get('cv_scheme')}", "source": path})
-        elif role == "reader":
+        elif role == "evidence-extractor":
             if isinstance(payload, dict):
                 docs = payload.get("documents") or []
                 events = sum(len(doc.get("events") or []) for doc in docs if isinstance(doc, dict))
                 ideas.append({"agent": role, "kind": "structured evidence", "title": f"{len(docs)} documents / {events} events", "detail": "", "source": path})
     for artifact in artifacts:
-        ideas.append({"agent": "factor-builder", "kind": "artifact", "title": artifact.get("factor_id"), "detail": artifact.get("expression") or "", "source": artifact.get("manifest_path")})
+        ideas.append({"agent": "experiment-builder", "kind": "artifact", "title": artifact.get("factor_id"), "detail": artifact.get("expression") or "", "source": artifact.get("manifest_path")})
     # Deduplicate by title/detail, keep max 18.
     unique = []
     seen = set()
@@ -595,10 +595,10 @@ def _campaign_record(
                 "plan_source": p2_payload.get("plan_source"),
             }
             if plan.get("hypothesis"):
-                ideas.append({"agent": "ml-planner", "kind": "ML experiment plan", "title": _clean(plan.get("hypothesis"), 300), "detail": f"features={', '.join(plan.get('features') or [])} | {plan.get('model_family')} / {plan.get('cv_scheme')}", "source": team_dir / "p2_run.json"})
-            evidence["ml-planner"]["used"] = True
-            evidence["ml-planner"]["notes"].append("reused pre-registered plan from prior campaign")
-            evidence["ml-planner"]["files"].append(str(team_dir / "p2_run.json"))
+                ideas.append({"agent": "representation-planner", "kind": "ML experiment plan", "title": _clean(plan.get("hypothesis"), 300), "detail": f"features={', '.join(plan.get('features') or [])} | {plan.get('model_family')} / {plan.get('cv_scheme')}", "source": team_dir / "p2_run.json"})
+            evidence["representation-planner"]["used"] = True
+            evidence["representation-planner"]["notes"].append("reused pre-registered plan from prior campaign")
+            evidence["representation-planner"]["files"].append(str(team_dir / "p2_run.json"))
             conclusion = str(p2_payload.get("conclusion") or conclusion)
     if ml_summary is None:
         for name in ("external_run.json", "h20_run.json", "singlefold_run.json", "rank_native_run.json", "ml_10y_summary.json", "ml_10y_run_v3.json", "ml_10y_run.json", "ml_expanded_run_v2.json", "ml_expanded_run.json", "p2_run.json"):
@@ -636,9 +636,9 @@ def _campaign_record(
                 "path": path,
             }
             if plan.get("hypothesis"):
-                ideas.append({"agent": "ml-planner", "kind": "ML experiment plan", "title": _clean(plan.get("hypothesis"), 300), "detail": f"features={', '.join(plan.get('features') or [])} | {plan.get('model_family')} / {plan.get('cv_scheme')}", "source": path})
-            evidence["ml-planner"]["used"] = True
-            evidence["ml-planner"]["files"].append(str(path))
+                ideas.append({"agent": "representation-planner", "kind": "ML experiment plan", "title": _clean(plan.get("hypothesis"), 300), "detail": f"features={', '.join(plan.get('features') or [])} | {plan.get('model_family')} / {plan.get('cv_scheme')}", "source": path})
+            evidence["representation-planner"]["used"] = True
+            evidence["representation-planner"]["files"].append(str(path))
             if payload.get("conclusion"):
                 conclusion = str(payload["conclusion"])
             break

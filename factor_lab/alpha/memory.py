@@ -196,7 +196,7 @@ class AlphaMemory:
         }
 
     def context_for_search(self, limit: int = 8) -> dict[str, Any]:
-        """Compact read context for PathFinder/FactorBuilder prompts."""
+        """Compact read context for ProgramLead/ExperimentBuilder prompts."""
         failures = self.read_failures()
         cards = self.latest_edge_cards()
         recent_failures = failures[-limit:]
@@ -354,7 +354,7 @@ class AlphaMemory:
         return card
 
     def record_discovery(self, payload: dict[str, Any]) -> dict[str, Any]:
-        """Persist a Web Gateway discovery map as research memory."""
+        """Persist a EvidenceScout discovery map as research memory."""
         record = {
             "schema": "factor_lab.alpha.discovery.v1",
             "discovery_id": f"DISC-{uuid.uuid4().hex[:12]}",

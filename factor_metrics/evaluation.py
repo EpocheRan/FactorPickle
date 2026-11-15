@@ -397,6 +397,8 @@ def evaluate_long_only(
     buy_fee_bps: float = 0.0,
     sell_fee_bps: float = 0.0,
     return_series: bool = False,
+    enter_fraction: float | None = None,
+    retain_fraction: float | None = None,
 ) -> dict:
     """Long-only lens; statistics follow the calibrated ``_ls_stats`` formulas.
 
@@ -439,7 +441,26 @@ def evaluate_long_only(
             continue
         n_top = max(int(min_names), int(round(len(valid) * float(top_fraction))))
         n_top = min(n_top, len(valid) - 1)
-        top = valid["f"].nlargest(n_top).index
+        if enter_fraction is not None or retain_fraction is not None:
+            ranked = valid["f"].sort_values(ascending=False)
+            ranked_names = list(ranked.index)
+            enter_n = max(n_top, int(round(len(valid) * float(enter_fraction or top_fraction))))
+            enter_n = min(enter_n, len(valid) - 1)
+            retain_n = min(len(valid) - 1, int(round(len(valid) * float(retain_fraction or enter_fraction or top_fraction))))
+            retained = [
+                name
+                for name in ranked_names
+                if name in previous and ranked_names.index(name) < retain_n
+            ]
+            selected = list(retained[:n_top])
+            for name in ranked_names[:enter_n]:
+                if name not in selected:
+                    selected.append(name)
+                if len(selected) >= n_top:
+                    break
+            top = pd.Index(selected[:n_top])
+        else:
+            top = valid["f"].nlargest(n_top).index
         gross = float(valid.loc[top, "r"].mean() - valid["r"].mean())
         current = set(str(item) for item in top)
         turnover = float(len(current - previous) / max(1, len(current)))
@@ -480,6 +501,8 @@ def evaluate_long_only(
             "universe_size_avg": (
                 None if not universe_sizes else float(np.mean(universe_sizes))
             ),
+            "enter_fraction": enter_fraction,
+            "retain_fraction": retain_fraction,
         }
         if return_series:
             payload["net_excess_series"] = []
@@ -511,6 +534,8 @@ def evaluate_long_only(
         "universe_size_avg": (
             None if not universe_sizes else float(np.mean(universe_sizes))
         ),
+        "enter_fraction": enter_fraction,
+        "retain_fraction": retain_fraction,
     }
     if return_series:
         payload["net_excess_series"] = [float(value) for value in net_excess]

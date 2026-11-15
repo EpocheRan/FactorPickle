@@ -32,6 +32,20 @@ def preflight(campaign_id: str) -> dict[str, Any]:
     checks["team_manifest"] = (team / "team_manifest.json").exists()
     if not checks["team_manifest"]:
         issues.append("missing team/team_manifest.json")
+    try:
+        import json
+
+        manifest = json.loads((team / "team_manifest.json").read_text(encoding="utf-8"))
+        from factor_lab.alpha.behavior_gate import behavior_hashes, run_behavior_gate
+
+        current_gate = run_behavior_gate()
+        recorded = manifest.get("behavior") or {}
+        checks["behavior_eval"] = bool(current_gate.get("ok")) and bool(recorded) and recorded == behavior_hashes(current_gate)
+        if not checks["behavior_eval"]:
+            issues.append("team manifest behavior hash/eval gate is missing or stale")
+    except Exception as exc:  # noqa: BLE001
+        checks["behavior_eval"] = False
+        issues.append(f"behavior gate: {exc}")
     audit = audit_campaign(campaign_id)
     checks["protocol_audit_ok"] = bool(audit.get("ok"))
     if not checks["protocol_audit_ok"]:

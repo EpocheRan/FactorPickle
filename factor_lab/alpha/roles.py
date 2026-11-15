@@ -29,12 +29,12 @@ DETERMINISTIC_ROLES: dict[str, str] = {
 }
 
 TIERS: list[dict[str, Any]] = [
-    {"tier": "L0", "llm_roles": ["pathfinder", "factor-builder"], "reason": "first Edge Card"},
-    {"tier": "L1", "llm_roles": ["pathfinder", "factor-builder"], "services": ["Runner", "Research Runtime", "Evaluator", "Supervisor"]},
-    {"tier": "L2", "llm_roles": ["pathfinder", "factor-builder", "web-gateway"], "services": ["Memory"]},
-    {"tier": "L3", "llm_roles": ["pathfinder", "factor-builder", "ml-planner"], "services": ["ML Runtime"]},
-    {"tier": "L4", "llm_roles": ["pathfinder", "factor-builder", "reader"], "services": ["Reader pilot"]},
-    {"tier": "L5", "llm_roles": ["pathfinder", "factor-builder"], "services": ["Allocator"]},
+    {"tier": "L0", "llm_roles": ["program-lead", "experiment-builder"], "reason": "first Edge Card"},
+    {"tier": "L1", "llm_roles": ["program-lead", "experiment-builder"], "services": ["Runner", "Research Runtime", "Evaluator", "Supervisor"]},
+    {"tier": "L2", "llm_roles": ["program-lead", "experiment-builder", "evidence-scout"], "services": ["Memory"]},
+    {"tier": "L3", "llm_roles": ["program-lead", "experiment-builder", "representation-planner"], "services": ["ML Runtime"]},
+    {"tier": "L4", "llm_roles": ["program-lead", "experiment-builder", "evidence-extractor"], "services": ["EvidenceExtractor pilot"]},
+    {"tier": "L5", "llm_roles": ["program-lead", "experiment-builder"], "services": ["Allocator"]},
 ]
 
 

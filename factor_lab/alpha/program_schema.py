@@ -28,8 +28,10 @@ PORTFOLIO_SCHEMA = "factor_lab.alpha.portfolio_mandate.v1"
 EVIDENCE_SCHEMA = "factor_lab.alpha.evidence_card.v1"
 CALIBRATION_SCHEMA = "factor_lab.alpha.calibration.v1"
 DATA_GOVERNANCE_SCHEMA = "factor_lab.alpha.data_governance_report.v1"
+PORTFOLIO_RULE_SCHEMA = "factor_lab.alpha.portfolio_rule.v1"
+EXECUTION_MANIFEST_SCHEMA = "factor_lab.alpha.execution_manifest.v1"
 
-VALID_DECISIONS = {"promote", "kill", "grey", "insufficient_evidence"}
+VALID_DECISIONS = {"promote", "kill", "grey", "insufficient_evidence", "infeasible"}
 VALID_IDENTIFICATION = {"clean", "confounded", "untested", "not_identifiable"}
 VALID_TRACKS = {"discovery", "deployment"}
 
@@ -42,6 +44,8 @@ REQUIRED_ARTIFACTS = {
         "identification_plan.json",
         "replication.json",
         "representation_plan.json",
+        "portfolio_rule.json",
+        "execution_manifest.json",
         "data_governance.json",
         "evidence_card.json",
         "calibration.json",
@@ -55,6 +59,8 @@ REQUIRED_ARTIFACTS = {
         "replication.json",
         "representation_plan.json",
         "portfolio_mandate.json",
+        "portfolio_rule.json",
+        "execution_manifest.json",
         "data_governance.json",
         "evidence_card.json",
         "calibration.json",
@@ -275,3 +281,38 @@ def validate_artifact(kind: str, payload: dict[str, Any]) -> list[str]:
     if not isinstance(payload, dict):
         return ["artifact must be an object"]
     return VALIDATORS[kind](payload)
+
+
+def validate_portfolio_rule(payload: dict[str, Any]) -> list[str]:
+    issues = _require_schema(payload, PORTFOLIO_RULE_SCHEMA)
+    issues += _missing(payload, ("experiment_id", "construction", "turnover_cap", "benchmark"))
+    buffer = payload.get("buffer")
+    if not isinstance(buffer, dict):
+        issues.append("buffer is required")
+    else:
+        for key in ("enter_top_pct", "retain_top_pct"):
+            if buffer.get(key) is None:
+                issues.append(f"buffer.{key} is required")
+        if buffer.get("retain_top_pct") is not None and buffer.get("enter_top_pct") is not None:
+            if float(buffer["retain_top_pct"]) < float(buffer["enter_top_pct"]):
+                issues.append("buffer.retain_top_pct must be >= enter_top_pct")
+    if payload.get("turnover_cap") is None or float(payload.get("turnover_cap") or 0) <= 0:
+        issues.append("turnover_cap must be positive")
+    return issues
+
+
+def validate_execution_manifest(payload: dict[str, Any]) -> list[str]:
+    issues = _require_schema(payload, EXECUTION_MANIFEST_SCHEMA)
+    issues += _missing(payload, ("campaign_id", "experiment_id", "pre_registration_hash", "turnover", "turnover_cap", "rival_results", "regime_splits", "neutralization", "behavior"))
+    if payload.get("turnover") is not None and payload.get("turnover_cap") is not None:
+        if float(payload["turnover"]) > float(payload["turnover_cap"]) + 1e-12:
+            issues.append("realized turnover exceeds turnover_cap")
+    if not isinstance(payload.get("rival_results"), list) or not payload.get("rival_results"):
+        issues.append("rival_results must be non-empty")
+    if not isinstance(payload.get("regime_splits"), list) or not payload.get("regime_splits"):
+        issues.append("regime_splits must be non-empty")
+    return issues
+
+
+VALIDATORS["portfolio_rule"] = validate_portfolio_rule
+VALIDATORS["execution_manifest"] = validate_execution_manifest

@@ -1,6 +1,6 @@
 {
   "schema": "factor_lab.alpha.behavior_contract.v1",
-  "agent": "web-gateway",
+  "agent": "evidence-scout",
   "type": "llm",
   "tier": "L2",
   "inputs": [
@@ -21,7 +21,7 @@
   ],
   "forbidden": [
     "factor_judgment",
-    "raw_html_to_pathfinder",
+    "raw_html_to_program_lead",
     "gate_override",
     "unsourced_claim",
     "historical_behavior",

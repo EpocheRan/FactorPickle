@@ -21,9 +21,9 @@ factors or run an Alpha campaign:
    `list_agents` and spawn every missing member with `spawn_teammate` and the
    plan prompts; then `list_agents`, `python -m factor_lab alpha team verify`,
    and `python -m factor_lab alpha behavior --behavior-action verify`.
-5. **Campaign protocol (mandatory; alpha-program):** every new campaign must delegate model-facing work via shared tasks and `send_message`: a PathFinder research
-   question, a FactorBuilder artifact, a Web Gateway cited discovery step, and
-   an ML Planner decision (plan or explicit falsifiable skip reason). Reader is
+5. **Campaign protocol (mandatory; alpha-program):** every new campaign must delegate model-facing work via shared tasks and `send_message`: a ProgramLead research
+   question, an ExperimentBuilder artifact, an EvidenceScout cited discovery step, and
+   a RepresentationPlanner decision (plan or explicit falsifiable skip reason). EvidenceExtractor is
    used when external sources need structured extraction. Record task ids and
    teammate outputs under `output/factor_lab/alpha/campaigns/<campaign_id>/team/`.
    A Lead-only research campaign is a protocol violation; the Lead may run
@@ -42,15 +42,22 @@ factors or run an Alpha campaign:
    `python -m factor_lab alpha program --program-action audit ...` and binds a
    platform data-governance bundle (contracts / snapshot / universe / quality /
    lineage). Do not retro-edit historical rounds.
-   ML routing: every new campaign has an explicit ML Planner decision; PathFinder
+   Before evaluation, freeze the complete program plan with
+   `program_prereg.freeze_program_preregistration` (`team/pre_registration.frozen.json`);
+   execute it through `program_execution` and require `team/execution_manifest.json`
+   (realized turnover vs cap, every rival/double sort, regime splits,
+   neutralization status, behavior hashes). Generic template assembly is not a
+   valid pre-registration. A feasibility-fail experiment terminates as
+   `infeasible` and does not consume grey budget.
+   ML routing: every new campaign has an explicit RepresentationPlanner decision; ProgramLead
    must return `ml_branch`, and a false branch needs a concrete falsifiable
-   reason. Web Gateway must produce a cited discovery map even when the answer
+   reason. EvidenceScout must produce a cited discovery map even when the answer
    is "no new external evidence" (record reuse/gaps). See
-   `campaign_protocol.external_evidence_policy` and `ml_planner_policy`.
+   `campaign_protocol.external_evidence_policy` and `representation_planner_policy`.
 6. Keep research state under `output/factor_lab`.
 
-The five model-facing roles are `PathFinder`, `Web Gateway`, `ML Planner`,
-`FactorBuilder`, and `Reader`. Runner, Research Runtime, Evaluator,
+The five model-facing roles are `ProgramLead`, `EvidenceScout`, `RepresentationPlanner`,
+`ExperimentBuilder`, and `EvidenceExtractor`. Runner, Research Runtime, Evaluator,
 Supervisor, Falsifier, Registrar, Allocator, DataGovernanceReferee,
 FeasibilityReferee, InferenceReferee, IdentificationReferee and PortfolioReferee
 are deterministic services.
@@ -103,7 +110,7 @@ as the source of truth.
 - Missing data or environment readiness is a blocker; report it and do not
   fabricate results.
 - Web discovery must preserve URLs, retrieval times, and citations. Raw HTML
-  is not admitted into PathFinder context.
+  is not admitted into the ProgramLead context.
 - Do not use LLM output to override a deterministic Gate verdict.
 - Never open a research campaign as Lead-only: create the team tasks, delegate
   the model-facing work, record teammate outputs in the campaign `team/`

@@ -1,6 +1,6 @@
 {
   "schema": "factor_lab.alpha.behavior_contract.v1",
-  "agent": "factor-builder",
+  "agent": "experiment-builder",
   "type": "llm",
   "tier": "L0",
   "inputs": [
@@ -18,7 +18,10 @@
     "neutralized_expression",
     "rival_tests",
     "portfolio_implementation",
-    "unit_test"
+    "unit_test",
+    "rival_plan",
+    "pre_registration",
+    "portfolio_rule"
   ],
   "allowed_tools": [
     "factor_library_write"
@@ -33,7 +36,9 @@
     "historical_behavior",
     "single_expression_only",
     "missing_rival_test",
-    "missing_portfolio_implementation"
+    "missing_portfolio_implementation",
+    "unexecutable_rival_method",
+    "silent_neutralization_omission"
   ],
   "stop_conditions": [
     "invalid_expression",

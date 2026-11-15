@@ -3,7 +3,7 @@
 P0 axes are already materialized in the Alpha panel by the DataInterfaceGateway
 (margin, moneyflow structure, financial quality, valuation).  P1 axes are the
 event features produced by ``data_interface.p1_events``.  Keeping the catalog
-next to Alpha makes the integration explicit for FactorBuilder/PathFinder and
+next to Alpha makes the integration explicit for ExperimentBuilder/ProgramLead and
 for coverage tests; it is descriptive only and never bypasses the Gate.
 """
 
@@ -216,7 +216,7 @@ P1_AXES: dict[str, dict[str, Any]] = {
 BASE_MARKET_FIELDS = ["close", "open", "high", "low", "volume", "amount", "turnover", "returns", "float_mv", "total_mv"]
 
 # One source of truth: ML feature groups are generated from the same axes that
-# PathFinder/FactorBuilder see.  Do not maintain a second field list.
+# ProgramLead/ExperimentBuilder see.  Do not maintain a second field list.
 ML_FEATURE_GROUPS: dict[str, list[str]] = {"base_market": list(BASE_MARKET_FIELDS)}
 ML_FEATURE_GROUPS.update({name: list(axis["fields"]) for name, axis in P0_AXES.items()})
 ML_FEATURE_GROUPS["p1_events"] = sorted(

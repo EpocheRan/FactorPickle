@@ -66,13 +66,13 @@ def test_build_ml_bundle_consumes_expanded_feature_columns() -> None:
     assert bundle["n_eligible_rows"] > 0
 
 
-def test_pathfinder_and_ml_planner_behaviors_route_to_ml() -> None:
+def test_program_lead_and_representation_planner_behaviors_route_to_ml() -> None:
     from factor_lab.alpha.team.behavior import load_behavior
 
-    pathfinder = load_behavior("pathfinder")
+    pathfinder = load_behavior("program-lead")
     assert "ml_branch" in pathfinder["contract"]["outputs"]
     assert "ML routing" in pathfinder["system_prompt"]
-    ml_planner = load_behavior("ml-planner")
+    ml_planner = load_behavior("representation-planner")
     assert "Expanded-axis rule" in ml_planner["system_prompt"]
     assert "ml_feature_catalog" in ml_planner["system_prompt"]
 

@@ -1,6 +1,6 @@
 # Alpha Research Engine
 
-本目录实现 Factor Lab 的 Alpha DSL、证据评估、研究记忆、版本化 Factor Library、Campaign 控制、ML Branch 与 Web Gateway 发现接入。
+本目录实现 Factor Lab 的 Alpha DSL、证据评估、研究记忆、版本化 Factor Library、Campaign 控制、ML Branch 与 EvidenceScout 发现接入。
 
 ## 当前模块
 
@@ -25,7 +25,7 @@ factor_lab/alpha/
   research_runtime.py 研究执行 + deterministic evaluator
   supervisor.py       CampaignController 的硬限制封装
   ml_branch.py        非 DL ML：plan / purged walk-forward / ridge / model card
-  discovery.py        Web Gateway discovery_map 校验与 Memory 写入
+  discovery.py        EvidenceScout discovery_map 校验与 Memory 写入
   deployability.py    long-only 可部署性（next-open / 成本 / 换手）
   allocator.py        单账户 baseline + validated active 权重 / risk controller
   program_schema.py   program / experiment / evidence artifact schema
@@ -91,7 +91,7 @@ python -m factor_lab alpha campaign --campaign-id CAMP-... --round-file round.js
 python -m factor_lab alpha ml --codes output/factor_lab/hypotheses/pool200.txt `
   --start 2022-10-01 --end 2025-10-31 --features close,volume,amount
 
-# Web Gateway discovery 接入
+# EvidenceScout discovery 接入
 python -m factor_lab alpha discovery --discovery-file discovery.json
 
 # long-only 部署口径
@@ -110,7 +110,7 @@ python -m factor_lab alpha team verify
 python -m factor_lab alpha team brief
 python -m factor_lab alpha behavior --behavior-action list
 python -m factor_lab alpha behavior --behavior-action verify
-python -m factor_lab alpha behavior --agent reader --behavior-action show
+python -m factor_lab alpha behavior --agent evidence-extractor --behavior-action show
 ```
 
 ## LLM 角色
@@ -118,11 +118,11 @@ python -m factor_lab alpha behavior --agent reader --behavior-action show
 标准 5 个：
 
 ```text
-PathFinder
-Web Gateway
-ML Planner
-FactorBuilder
-Reader
+ProgramLead
+EvidenceScout
+RepresentationPlanner
+ExperimentBuilder
+EvidenceExtractor
 ```
 
 Runner、Research Runtime、Evaluator、Supervisor、Falsifier、Registrar、Allocator、ML Runtime、
@@ -167,8 +167,11 @@ output/factor_lab/factors/generated/<family>/<factor_id>/v1/
 - `program_charter`：机制、H1/H2、3–5 个可检验含义、识别策略、停止规则
 - `experiment_card`：检验哪个 implication、rival、placebo、hidden replication、data-governance bundle
 - 确定性裁判：Feasibility / Inference / Identification / Portfolio / Data Governance
+- `pre_registration.frozen.json`：评估前冻结的完整计划 + 每个 artifact 的 hash + `prereg` 校验报告
+- `execution_manifest.json`：实际 turnover / buffer / 全部 rival（含 double sort）/ regime split / neutralization 状态 / behavior hash
 - promotion 需要 clean identification、hidden replication、calibration pass；deployment 还需要组合级证据
-- 当前实现位于 `factor_lab/alpha/` 下的 `program_*` / `referees.py` / `calibration.py` / `protocol_audit.py` / `preflight.py`
+- feasibility fail 的终态是 `infeasible`，不消耗 grey budget，`program_state.v2` 记录程序化 `next_action`
+- 当前实现位于 `factor_lab/alpha/` 下的 `program_prereg.py` / `program_execution.py` / `program_rivals.py` / `program_*` / `referees.py` / `protocol_audit.py` / `preflight.py`
 
 `CampaignController` 写：
 
@@ -188,7 +191,7 @@ output/factor_lab/alpha/campaigns/<campaign_id>/
 - duplicate research
 - max rounds / budget / pause / stop decision
 
-Supervisor 只是确定性封装，不替 PathFinder 做研究判断。
+Supervisor 只是确定性封装，不替 ProgramLead 做研究判断。
 
 ## ML Branch
 

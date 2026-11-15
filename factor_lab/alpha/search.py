@@ -281,7 +281,7 @@ def run_search(
         )
         return candidate
 
-    # Optional LLM/PathFinder seeds are evaluated under the same trial accounting.
+    # Optional LLM/ProgramLead seeds are evaluated under the same trial accounting.
     for expression in list(seed_expressions or []):
         if attempted >= max_attempts:
             break

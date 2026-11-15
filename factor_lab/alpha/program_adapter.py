@@ -18,6 +18,8 @@ def period_returns_from_expression(
     end: str | None = None,
     top_fraction: float = 0.20,
     universe: Any = None,
+    enter_fraction: float | None = None,
+    retain_fraction: float | None = None,
 ) -> dict[str, Any]:
     """Return the exact net-excess period series from the calibrated lens.
 
@@ -35,6 +37,8 @@ def period_returns_from_expression(
         top_fraction=top_fraction,
         universe=universe,
         return_series=True,
+        enter_fraction=enter_fraction,
+        retain_fraction=retain_fraction,
     )
     series = result.get("net_excess_series")
     if not isinstance(series, list) or not series:
@@ -56,6 +60,8 @@ def period_returns_from_expression(
                 "turnover",
                 "entry_rule",
                 "cost_bps",
+                "enter_fraction",
+                "retain_fraction",
             )
         },
         "evaluation": result,

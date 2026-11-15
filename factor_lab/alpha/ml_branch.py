@@ -174,7 +174,7 @@ def _feature_frame(feature: str, context: Any) -> pd.DataFrame:
 
 
 def plan_from_dict(payload: dict[str, Any]) -> MLPlan:
-    """Load a pre-registered ML plan from JSON (ML Planner output)."""
+    """Load a pre-registered ML plan from JSON (RepresentationPlanner output)."""
     if not isinstance(payload, dict):
         raise ValueError("ML plan must be a JSON object")
     features = [str(item) for item in (payload.get("features") or []) if str(item).strip()]

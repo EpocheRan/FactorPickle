@@ -4,54 +4,69 @@
   "lead": "lead",
   "roles": [
     {
-      "name": "pathfinder",
-      "display_name": "PathFinder",
+      "name": "program-lead",
+      "display_name": "ProgramLead",
       "type": "llm",
       "required": true,
       "tier": "L0",
-      "behavior": "behaviors/pathfinder",
+      "behavior": "behaviors/program-lead",
       "decision": "program",
-      "decision_title": "ProgramLead"
+      "decision_title": "ProgramLead",
+      "legacy_aliases": [
+        "pathfinder"
+      ]
     },
     {
-      "name": "web-gateway",
-      "display_name": "Web Gateway",
+      "name": "evidence-scout",
+      "display_name": "EvidenceScout",
       "type": "llm",
       "required": true,
       "tier": "L2",
-      "behavior": "behaviors/web-gateway",
+      "behavior": "behaviors/evidence-scout",
       "decision": "evidence_discovery",
-      "decision_title": "EvidenceScout"
+      "decision_title": "EvidenceScout",
+      "legacy_aliases": [
+        "web-gateway"
+      ]
     },
     {
-      "name": "ml-planner",
-      "display_name": "ML Planner",
+      "name": "representation-planner",
+      "display_name": "RepresentationPlanner",
       "type": "llm",
       "required": true,
       "tier": "L3",
-      "behavior": "behaviors/ml-planner",
+      "behavior": "behaviors/representation-planner",
       "decision": "representation",
-      "decision_title": "RepresentationPlanner"
+      "decision_title": "RepresentationPlanner",
+      "legacy_aliases": [
+        "ml-planner"
+      ]
     },
     {
-      "name": "factor-builder",
-      "display_name": "FactorBuilder",
+      "name": "experiment-builder",
+      "display_name": "ExperimentBuilder",
       "type": "llm",
       "required": true,
       "tier": "L0",
-      "behavior": "behaviors/factor-builder",
+      "behavior": "behaviors/experiment-builder",
       "decision": "experiment_implementation",
-      "decision_title": "ExperimentBuilder"
+      "decision_title": "ExperimentBuilder",
+      "legacy_aliases": [
+        "factor-builder"
+      ]
     },
     {
-      "name": "reader",
-      "display_name": "Reader",
+      "name": "evidence-extractor",
+      "display_name": "EvidenceExtractor",
       "type": "llm",
       "required": true,
       "tier": "L4",
-      "behavior": "behaviors/reader",
+      "behavior": "behaviors/evidence-extractor",
       "decision": "evidence_extraction",
-      "decision_title": "EvidenceExtractor"
+      "decision_title": "EvidenceExtractor",
+      "legacy_aliases": [
+        "reader"
+      ]
     }
   ],
   "deterministic_services": [
@@ -80,17 +95,17 @@
     "schema": "factor_lab.alpha.campaign_protocol.v1",
     "rule": "Every new campaign delegates model-facing work to the five DSH teammates; deterministic services decide evidence.",
     "minimum_per_campaign": [
-      "pathfinder",
-      "factor-builder"
+      "program-lead",
+      "experiment-builder"
     ],
     "required_external_per_campaign": [
-      "web-gateway"
+      "evidence-scout"
     ],
     "required_ml_decision_per_campaign": [
-      "ml-planner"
+      "representation-planner"
     ],
     "recommended_per_campaign": [
-      "reader"
+      "evidence-extractor"
     ],
     "delegation": [
       "list_agents and spawn_teammate any missing member from the plan prompts",
@@ -117,7 +132,13 @@
         "current docs",
         "factor_lab/alpha/research_memory.py",
         "factor_lab/alpha/llm_compressor.py",
-        "docs/design/research_memory.md"
+        "docs/design/research_memory.md",
+        "factor_lab/alpha/program_prereg.py",
+        "factor_lab/alpha/program_execution.py",
+        "factor_lab/alpha/program_rivals.py",
+        "factor_lab/alpha/behavior_gate.py",
+        "factor_lab/alpha/protocol_audit.py",
+        "factor_lab/alpha/preflight.py"
       ],
       "verification": [
         "python -m factor_lab alpha team verify",
@@ -126,13 +147,13 @@
       ]
     },
     "external_evidence_policy": {
-      "default": "Every new alpha-program campaign must have a Web Gateway cited discovery step before PathFinder; if no new evidence exists, record explicit reuse/no-new-evidence rather than silently skipping",
+      "default": "Every new alpha-program campaign must have an EvidenceScout cited discovery step before ProgramLead; if no new evidence exists, record explicit reuse/no-new-evidence rather than silently skipping",
       "output": "output/factor_lab/discovery/discovery_map_<campaign_id>.json or team/web_gateway_map.json",
       "boundary": "External evidence may motivate hypotheses but never overrides deterministic Gate/FDR; raw HTML is not forwarded"
     },
-    "ml_planner_policy": {
-      "default": "Every new alpha-program campaign must have an ML Planner decision: a pre-registered plan or an explicit falsifiable skip reason; ML experiments need not run every campaign, but silent omission is a protocol violation",
-      "signal": "PathFinder must set ml_branch.request_ml_planner with an explicit reason; false is allowed only with a concrete falsifiable reason",
+    "representation_planner_policy": {
+      "default": "Every new alpha-program campaign must have a RepresentationPlanner decision: a pre-registered plan or an explicit falsifiable skip reason; ML experiments need not run every campaign, but silent omission is a protocol violation",
+      "signal": "ProgramLead must set ml_branch.request_ml_planner with an explicit reason; false is allowed only with a concrete falsifiable reason",
       "boundary": "ML remains research evidence; it cannot override the deterministic Gate or unlock holdout"
     }
   },
@@ -149,13 +170,13 @@
   "program_protocol": {
     "schema": "factor_lab.alpha.program_protocol.v1",
     "protocol_version": "alpha-program",
-    "rule": "Program research is mechanism-first: program_charter -> experiment_card -> deterministic referees -> evidence_card; campaign remains the execution container.",
+    "rule": "Program research is mechanism-first: frozen pre-registration -> execution manifest -> deterministic referees -> evidence_card; campaign remains the execution container.",
     "decisions": {
-      "program": "pathfinder (ProgramLead)",
-      "evidence_discovery": "web-gateway",
-      "evidence_extraction": "reader",
-      "representation": "ml-planner",
-      "experiment_implementation": "factor-builder",
+      "program": "program-lead (ProgramLead)",
+      "evidence_discovery": "evidence-scout",
+      "evidence_extraction": "evidence-extractor",
+      "representation": "representation-planner",
+      "experiment_implementation": "experiment-builder",
       "inference": "InferenceReferee (deterministic)",
       "identification": "IdentificationReferee (deterministic)",
       "feasibility": "FeasibilityReferee (deterministic)",
@@ -163,6 +184,7 @@
     },
     "required_artifacts": [
       "program_charter.json",
+      "pre_registration.frozen.json",
       "experiment_card.json",
       "feasibility.json",
       "decision_rule.json",
@@ -170,6 +192,8 @@
       "identification_plan.json",
       "replication.json",
       "representation_plan.json",
+      "portfolio_rule.json",
+      "execution_manifest.json",
       "data_governance.json",
       "evidence_card.json",
       "calibration.json"
@@ -181,6 +205,20 @@
     "hidden_replication_required": true,
     "calibration_required": true,
     "point_estimate_promotion": "forbidden",
-    "composite_default": "forbidden_without_program_rationale"
+    "composite_default": "forbidden_without_program_rationale",
+    "execution_binding": {
+      "frozen_pre_registration": "pre_registration.frozen.json",
+      "frozen_immutable": true,
+      "execution_manifest": "execution_manifest.json",
+      "no_default_template_overwrite": true,
+      "turnover_cap_enforced": true,
+      "rival_plan_fully_executed": true,
+      "regime_splits_required": 2,
+      "neutralization_status_explicit": true,
+      "behavior_gate_in_manifest": true,
+      "feasibility_fail_terminal": "infeasible",
+      "grey_requires_next_action": true
+    },
+    "program_state_schema": "factor_lab.alpha.program_state.v2"
   }
 }

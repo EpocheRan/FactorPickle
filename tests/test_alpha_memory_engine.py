@@ -232,13 +232,13 @@ def test_role_contracts_are_five_llm_roles() -> None:
     contracts = role_contracts()
     assert contracts["n_llm_roles"] == 5
     assert set(contracts["llm_roles"]) == {
-        "pathfinder",
-        "web-gateway",
-        "ml-planner",
-        "factor-builder",
-        "reader",
+        "program-lead",
+        "evidence-scout",
+        "representation-planner",
+        "experiment-builder",
+        "evidence-extractor",
     }
-    assert active_roles("L0")["llm_roles"] == ["pathfinder", "factor-builder"]
+    assert active_roles("L0")["llm_roles"] == ["program-lead", "experiment-builder"]
 
 
 def test_long_only_deployability_lens() -> None:
@@ -286,13 +286,13 @@ def test_campaign_round_records_team_provenance(tmp_path) -> None:
         campaign["campaign_id"],
         {
             "research_question": "pre-registered test",
-            "agents": ["pathfinder", "factor-builder"],
+            "agents": ["program-lead", "experiment-builder"],
             "team_tasks": ["task-19", "task-20"],
             "protocol": "pre_registered",
             "decision": "continue",
         },
     )
-    assert record["agents"] == ["pathfinder", "factor-builder"]
+    assert record["agents"] == ["program-lead", "experiment-builder"]
     assert record["team_tasks"] == ["task-19", "task-20"]
     assert record["protocol"] == "pre_registered"
 
@@ -313,11 +313,11 @@ def test_portable_team_roster_and_bootstrap_plan() -> None:
     assert plan["schema"] == "factor_lab.alpha.team_plan.v1"
     assert plan["lead"] == "lead"
     assert {member["target"] for member in plan["members"]} == {
-        "pathfinder",
-        "web-gateway",
-        "ml-planner",
-        "factor-builder",
-        "reader",
+        "program-lead",
+        "evidence-scout",
+        "representation-planner",
+        "experiment-builder",
+        "evidence-extractor",
     }
     protocol = plan["campaign_protocol"]
     assert protocol["schema"] == "factor_lab.alpha.campaign_protocol.v1"
@@ -334,10 +334,10 @@ def test_portable_team_roster_and_bootstrap_plan() -> None:
     behaviors = list_behaviors()
     assert len(behaviors) == 5
     assert verify_behaviors([member["target"] for member in plan["members"]])["ok"] is True
-    reader = load_behavior("reader")
-    assert reader["behavior_hash"]
-    assert reader["contract"]["agent"] == "reader"
-    assert reader["n_evals"] >= 1
+    extractor = load_behavior("evidence-extractor")
+    assert extractor["behavior_hash"]
+    assert extractor["contract"]["agent"] == "evidence-extractor"
+    assert extractor["n_evals"] >= 1
     assert all(member["behavior_hash"] for member in plan["members"])
 
 
@@ -359,8 +359,8 @@ def test_agent_guidance_requires_team_campaign_protocol() -> None:
     assert "Campaign protocol (mandatory" in agents
     assert "alpha-program" in agents
     assert "delegate model-facing work" in agents
-    assert "Web Gateway" in agents
-    assert "ML Planner" in agents
+    assert "EvidenceScout" in agents
+    assert "RepresentationPlanner" in agents
     assert "Lead-only" in agents
     assert "protocol: deterministic-maintenance" in agents
     contract = Path("factor_lab/alpha/ENGINEERING_CONTRACT.md").read_text(encoding="utf-8")

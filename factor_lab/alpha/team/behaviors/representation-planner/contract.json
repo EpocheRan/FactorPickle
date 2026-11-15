@@ -1,6 +1,6 @@
 {
   "schema": "factor_lab.alpha.behavior_contract.v1",
-  "agent": "ml-planner",
+  "agent": "representation-planner",
   "type": "llm",
   "tier": "L3",
   "inputs": [

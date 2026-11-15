@@ -8,11 +8,11 @@ contracts, not an agent runtime.
 Five durable LLM teammates:
 
 ```text
-pathfinder
-web-gateway
-ml-planner
-factor-builder
-reader
+program-lead
+evidence-scout
+representation-planner
+experiment-builder
+evidence-extractor
 ```
 
 The Lead is the current DSH session.
@@ -53,7 +53,7 @@ this directory, and all mutable state is under `output/factor_lab`.
 ## Research memory
 
 Every new campaign writes `team/research_context.json`
-(`factor_lab.alpha.research_context.v2`). PathFinder must read it and treat
+(`factor_lab.alpha.research_context.v2`). ProgramLead must read it and treat
 `hard_constraints.hard_negatives` as binding: failed/unverified validation
 cannot be ignored, source hashes are checked by audit, and exact duplicate
 expressions are blocked.
@@ -74,10 +74,10 @@ python -m factor_lab alpha memory --memory-action build-context --campaign-id CA
 
 ## Boundaries
 
-- PathFinder decides research direction; no data access or code execution.
-- Web Gateway discovers and cites; no factor/model judgment.
-- ML Planner designs non-deep-learning experiments; no metric rewriting.
-- FactorBuilder writes versioned artifacts; no promotion or capital allocation.
-- Reader extracts text with evidence; no investment conclusion.
+- ProgramLead decides research direction; no data access or code execution.
+- EvidenceScout discovers and cites; no factor/model judgment.
+- RepresentationPlanner designs non-deep-learning experiments; no metric rewriting.
+- ExperimentBuilder writes versioned artifacts; no promotion or capital allocation.
+- EvidenceExtractor extracts text with evidence; no investment conclusion.
 - Deterministic Gate/Eval/Allocator services are not agents and cannot be
   overridden by LLM output.

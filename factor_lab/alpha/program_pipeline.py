@@ -127,7 +127,7 @@ def create_program_campaign(
     team_dir.mkdir(parents=True, exist_ok=True)
     role_outputs = role_outputs or {}
     roles = []
-    for name in ("web-gateway", "pathfinder", "ml-planner", "factor-builder", "reader"):
+    for name in ("evidence-scout", "program-lead", "representation-planner", "experiment-builder", "evidence-extractor"):
         outputs = role_outputs.get(name) or []
         roles.append(
             {
@@ -137,6 +137,10 @@ def create_program_campaign(
                 "outputs": outputs,
             }
         )
+    from factor_lab.alpha.behavior_gate import behavior_hashes, run_behavior_gate
+
+    behavior_gate = run_behavior_gate()
+    write_json_atomic(team_dir / "behavior_gate.json", behavior_gate)
     write_json_atomic(
         team_dir / "team_manifest.json",
         {
@@ -145,6 +149,12 @@ def create_program_campaign(
             "protocol_version": "alpha-program",
             "strict": True,
             "roles": roles,
+            "behavior": behavior_hashes(behavior_gate),
+            "behavior_eval": {
+                "schema": behavior_gate.get("schema"),
+                "ok": behavior_gate.get("ok"),
+                "mode": behavior_gate.get("mode"),
+            },
         },
     )
     return record

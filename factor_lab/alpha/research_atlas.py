@@ -1503,7 +1503,7 @@ def _overview_view(portfolio: dict[str, Any], campaigns: list[dict[str, Any]], k
         f'<a class="card" href="#/{view}" style="display:block"><b>{_e(title)}</b><p>{_e(body)}</p></a>'
         for view, title, body in [
             ("evolution", "01 · 研究迭代", "73 个 campaign 的轮次链、决策与结论；按 gate / long-only t / 审计排序。"),
-            ("ideas", "02 · 想法来源", f"{len([i for c in campaigns for i in c.get('ideas') or []])} 条 idea：PathFinder 问题、Gateway 线索、预注册、FactorBuilder 产物。"),
+            ("ideas", "02 · 想法来源", f"{len([i for c in campaigns for i in c.get('ideas') or []])} 条 idea：ProgramLead 问题、Gateway 线索、预注册、ExperimentBuilder 产物。"),
             ("agents", "03 · Agent 调用", "role × campaign 矩阵与每个角色的产出统计。"),
             ("results", "04 · 测试结果", f"{sum(len(c.get('candidates') or []) for c in campaigns)} 个候选的 Gate / long-only t / FDR 平铺表，可按指标排序。"),
             ("datasets", "05 · 数据集", "数据窗口、字段覆盖与候选实际使用到的数据轴。"),
@@ -1628,7 +1628,7 @@ def _ideas_view(campaigns: list[dict[str, Any]], base: Path) -> str:
     return f"""
 <section class="view" data-view="ideas" id="view-ideas" hidden>
   {_page_head("02 · 想法是如何产生的",
-              "PathFinder 问题 / Web Gateway 线索 / ML 计划 / pre-registration / FactorBuilder artifact；文本直接来自 team artifact，不做改写。按角色筛选或搜索，展开看全文。")}
+              "ProgramLead 问题 / EvidenceScout 线索 / ML 计划 / pre-registration / ExperimentBuilder artifact；文本直接来自 team artifact，不做改写。按角色筛选或搜索，展开看全文。")}
   <div class="filters">
     <input class="search" id="idea-search" type="search" placeholder="搜索 idea 标题 / 明细 / campaign" aria-label="搜索 idea">
     <span class="chips">{chips_html}</span>

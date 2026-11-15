@@ -6,7 +6,7 @@ validation evidence and hard negatives into the next research decision.
 ## 1. Structured facts
 
 Campaign facts come from `campaign.json`, `rounds/`, `team/result.json` and
-FactorBuilder artifacts. Validation facts are appended to
+ExperimentBuilder artifacts. Validation facts are appended to
 `output/factor_lab/alpha/memory/validation_results.jsonl` with this schema:
 
 ```json

@@ -75,7 +75,7 @@ FactorPickle 是 A 股量化研究平台，**QuestDB 是唯一存储**，所有�
 | 09 | `position` | 持仓管理：组合/持仓/交易记录、成本与风控模式 | [09-position.md](modules/09-position.md) |
 | 10 | `scripts` | 运维脚本：数据回补、建表/迁移、修复与验收 | [10-scripts.md](modules/10-scripts.md) |
 | 11 | `MCPserver` | MCP 工具服务器：注册各模块工具、传输与生命周期 | [11-mcp-server.md](modules/11-mcp-server.md) |
-| — | `factor_lab` | 自主因子研究运行时：PathFinder / FactorBuilder / Runner / ML / Supervisor / Research Memory | [factor_lab.md](design/factor_lab.md) |
+| — | `factor_lab` | 自主因子研究运行时：ProgramLead / ExperimentBuilder / Runner / ML / Supervisor / Research Memory | [factor_lab.md](design/factor_lab.md) |
 
 ### 当前因子报告口径
 

@@ -1,4 +1,4 @@
-"""Web Gateway discovery contracts and deterministic validation (P3).
+"""EvidenceScout discovery contracts and deterministic validation (P3).
 
 The Gateway/LLM produces a cited discovery payload; this module validates it,
 normalizes citations, compiles candidate plans and checks provenance/novelty.
