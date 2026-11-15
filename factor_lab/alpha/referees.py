@@ -392,6 +392,12 @@ def decide(
     rope = float(promote.get("rope", evidence.get("rope", 0.0)))
     if identification == "not_identifiable" or identification == "confounded":
         return {"decision": "kill", "reason": f"identification={identification}", "track": track}
+    if identification == "untested":
+        return {"decision": "grey" if grey_budget_remaining > 0 else "insufficient_evidence", "reason": "identification is untested", "track": track}
+    if replication == "fail":
+        return {"decision": "kill", "reason": "replication failed", "track": track}
+    if replication == "untested":
+        return {"decision": "grey" if grey_budget_remaining > 0 else "insufficient_evidence", "reason": "replication is untested", "track": track}
     if replication not in (None, "pass"):
         return {"decision": "kill", "reason": f"replication={replication}", "track": track}
     if governance.get("ok") is False:
