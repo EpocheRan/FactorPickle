@@ -78,3 +78,20 @@ runs, writes lineage/access records and records a migration incident.
 policy, quality and lineage from QuestDB. Program audit/preflight use this
 repository when the bundle has no file root; tests and contract-as-code review
 can still use the file-backed path.
+
+
+## Hidden replication access
+
+Hidden slices are control-plane objects, not returned index lists:
+
+```text
+data_hidden_slice        slice metadata: dataset, snapshot, seed, fraction, policy
+data_hidden_access_log   actor, experiment, result hash, status
+```
+
+`data_interface/hidden_replication.py` exposes an aggregate-only vault. The
+`hidden-replication-referee` role is authorized by
+`ACC-hidden-replication-v1`; an optional
+`FACTORPICKLE_HIDDEN_REPLICATION_TOKEN` provides process-level capability
+enforcement. Program audit verifies the access log before accepting a hidden
+replication result.

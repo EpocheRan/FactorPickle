@@ -328,6 +328,71 @@ def seed_lineage(client: QuestDBClient, catalog: list[dict[str, Any]], snapshot_
     return len(rows)
 
 
+HIDDEN_SLICE_SEEDS = {
+    "market": 11,
+    "fundamental": 12,
+    "flow": 13,
+    "concept": 14,
+    "events": 15,
+    "factor": 16,
+}
+
+
+def seed_hidden_slices(client: QuestDBClient, snapshot_ids: dict[str, str]) -> int:
+    existing = _existing_ids(client, "data_hidden_slice", "slice_id")
+    now = _now()
+    rows = []
+    for dataset, seed in HIDDEN_SLICE_SEEDS.items():
+        slice_id = f"HSL-{dataset}-v1"
+        if slice_id in existing:
+            continue
+        snapshot_id = snapshot_ids[dataset]
+        content_hash = _hash("hidden-replication", dataset, snapshot_id, seed)
+        rows.append(
+            (
+                now,
+                slice_id,
+                dataset,
+                snapshot_id,
+                int(seed),
+                0.25,
+                WINDOW_START,
+                WINDOW_END,
+                "ACC-hidden-replication-v1",
+                f"sha256:{content_hash}",
+                "active",
+            )
+        )
+    if rows:
+        client.execute_many(
+            'INSERT INTO data_hidden_slice (created_at,slice_id,dataset,snapshot_id,seed,fraction,window_start,window_end,policy_id,content_hash,status) '
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            rows,
+        )
+    return len(rows)
+
+
+def seed_hidden_access_policy(client: QuestDBClient) -> bool:
+    existing = _existing_ids(client, "data_access_policy", "policy_id")
+    if "ACC-hidden-replication-v1" in existing:
+        return False
+    now = _now()
+    client.execute(
+        'INSERT INTO data_access_policy (updated_at,policy_id,asset_id,role,permission,license,constraints) '
+        "VALUES (%s,%s,%s,%s,%s,%s,%s)",
+        (
+            now,
+            "ACC-hidden-replication-v1",
+            "hidden:platform",
+            "hidden-replication-referee",
+            "read",
+            "platform",
+            '{"scope":"hidden-replication","raw_rows":"denied","aggregate_only":true}',
+        ),
+    )
+    return True
+
+
 def seed_access(client: QuestDBClient, catalog: list[dict[str, Any]]) -> int:
     existing = _existing_ids(client, "data_access_policy", "policy_id")
     now = _now()
@@ -371,7 +436,7 @@ def record_incident(client: QuestDBClient) -> bool:
 
 
 def verify(client: QuestDBClient) -> dict[str, Any]:
-    tables = ("data_contract", "data_universe_policy", "dataset_snapshot", "data_quality_run", "data_lineage_edge", "data_access_policy", "data_incident")
+    tables = ("data_contract", "data_universe_policy", "dataset_snapshot", "data_hidden_slice", "data_hidden_access_log", "data_quality_run", "data_lineage_edge", "data_access_policy", "data_incident")
     counts: dict[str, int] = {}
     for table in tables:
         try:
@@ -381,7 +446,12 @@ def verify(client: QuestDBClient) -> dict[str, Any]:
             counts[table] = -1
     return {
         "schema": "factor_lab.alpha.governance_migration_report.v1",
-        "ok": all(value > 0 for value in counts.values()) and counts.get("data_contract", 0) >= 400,
+        "ok": all(
+            value > 0
+            for table, value in counts.items()
+            if table != "data_hidden_access_log"
+        )
+        and counts.get("data_contract", 0) >= 400,
         "counts": counts,
         "datasets": sorted(DATASETS),
     }
@@ -395,6 +465,8 @@ def migrate(client: QuestDBClient | None = None) -> dict[str, Any]:
     contracts = seed_contracts(client, catalog)
     universe = seed_universe(client)
     snapshots = seed_snapshots(client, catalog, counts)
+    hidden_slices = seed_hidden_slices(client, snapshots)
+    hidden_policy = seed_hidden_access_policy(client)
     quality = seed_quality(client, counts, snapshots)
     lineage = seed_lineage(client, catalog, snapshots)
     access = seed_access(client, catalog)
@@ -406,6 +478,8 @@ def migrate(client: QuestDBClient | None = None) -> dict[str, Any]:
             "inserted": {
                 "contracts": contracts,
                 "universe": universe,
+                "hidden_slices": hidden_slices,
+                "hidden_policy": hidden_policy,
                 "quality_rows": quality,
                 "lineage_rows": lineage,
                 "access_rows": access,

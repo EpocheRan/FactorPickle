@@ -81,3 +81,13 @@ python -m factor_lab alpha calibration
   inference and (for deployment) portfolio evidence.
 - JSON artifacts are evidence; the platform database is the runtime catalog
   control plane.
+
+
+## Hidden replication
+
+`program_replication.replication_referee_from_vault` evaluates a hidden slice
+through `data_interface.hidden_replication.HiddenReplicationVault`. The vault
+authorizes the referee role, returns aggregate metrics only, and writes an
+access-log row. The program audit verifies that access log before accepting a
+replication result; the raw hidden indices are never stored in the campaign
+artifact.

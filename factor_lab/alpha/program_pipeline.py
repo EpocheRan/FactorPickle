@@ -160,6 +160,9 @@ def build_experiment_package(
     replication_status: str = "pass",
     replication_results: list[dict[str, Any]] | None = None,
     hidden_partition: list[int] | None = None,
+    hidden_slice_id: str | None = None,
+    hidden_actor: str = "hidden-replication-referee",
+    hidden_token: str | None = None,
     tracking_error_annualized: float = 0.08,
     expected_effect: float | None = None,
     rope: float = 0.01,
@@ -196,7 +199,20 @@ def build_experiment_package(
         rope=rope,
         trial_return_matrix=trial_return_matrix,
     )
-    if hidden_partition is not None:
+    if hidden_slice_id is not None:
+        from factor_lab.alpha.program_replication import replication_referee_from_vault
+
+        replication = replication_referee_from_vault(
+            returns,
+            experiment_id=experiment_id,
+            hidden_slice_id=hidden_slice_id,
+            actor=hidden_actor,
+            token=hidden_token,
+            horizon=horizon,
+        )
+        replication["rival_results"] = rival_results
+        replication["placebo_pvalue"] = placebo_pvalue
+    elif hidden_partition is not None:
         from factor_lab.alpha.program_replication import replication_referee
 
         replication = replication_referee(

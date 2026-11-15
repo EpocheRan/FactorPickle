@@ -68,3 +68,48 @@ def test_db_repository_validates_bundle() -> None:
     assert report["contracts"] == 1
     broken = dict(bundle, snapshot_id="SNP-missing")
     assert repository.validate_bundle(broken)["ok"] is False
+
+
+class _FakeVaultClient:
+    def __init__(self) -> None:
+        self.logs = []
+
+    def query(self, sql: str, params=None, *, fetch_all: bool = True):
+        if "FROM data_hidden_slice" in sql:
+            return ("HSL-market-v1", "market", "SNP-market-v1", 11, 0.25, None, None, "ACC-hidden-replication-v1", "sha256:x", "active")
+        if "FROM data_access_policy" in sql:
+            return ("ACC-hidden-replication-v1", "hidden:platform", "hidden-replication-referee", "read", "platform", '{"aggregate_only":true}')
+        if "FROM data_hidden_access_log" in sql:
+            return list(self.logs) if self.logs else []
+        raise AssertionError(sql)
+
+    def execute(self, sql: str, params=None):
+        self.logs.append((params[1], params[6], params[7], params[8], params[0]))
+        return True
+
+
+def test_hidden_replication_vault_is_aggregate_only_and_authorized() -> None:
+    from data_interface.hidden_replication import HiddenReplicationError, HiddenReplicationVault
+
+    client = _FakeVaultClient()
+    vault = HiddenReplicationVault(client)
+    returns = [0.001 * ((index % 7) - 3) for index in range(120)]
+    result = vault.evaluate(
+        returns,
+        slice_id="HSL-market-v1",
+        actor="hidden-replication-referee",
+        experiment_id="EXP-vault",
+        horizon=20,
+    )
+    assert result["status"] in {"pass", "fail"}
+    assert result["access_id"]
+    assert "indices" not in result
+    assert all("annualized_mean" in row for row in result["results"])
+    access = vault.verify_access("HSL-market-v1", experiment_id="EXP-vault")
+    assert access["ok"] is True
+    try:
+        vault.evaluate(returns, slice_id="HSL-market-v1", actor="research-agent", experiment_id="EXP-denied")
+    except HiddenReplicationError:
+        pass
+    else:
+        raise AssertionError("unauthorized actor must be denied")

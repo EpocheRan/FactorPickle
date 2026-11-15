@@ -167,6 +167,26 @@ def audit_campaign(campaign_id: str, *, write: bool = False) -> dict[str, Any]:
     _check_consistency(campaign=campaign, program=program, payloads=payloads, issues=issues)
     # Evidence/calibration explicit checks.
     evidence_card = payloads.get("evidence_card") or {}
+    replication_payload = payloads.get("replication") or {}
+    hidden_slice_id = str(replication_payload.get("hidden_slice_id") or "")
+    if hidden_slice_id:
+        access_id = str(replication_payload.get("access_id") or "")
+        if not access_id:
+            issues.append("hidden replication has no access_id")
+        try:
+            from data_interface.hidden_replication import HiddenReplicationVault
+
+            access = HiddenReplicationVault().verify_access(
+                hidden_slice_id,
+                experiment_id=str((payloads.get("experiment_card") or {}).get("experiment_id") or ""),
+                actor=str(replication_payload.get("actor") or "hidden-replication-referee"),
+            )
+            if not access.get("ok"):
+                issues.extend(f"hidden replication access: {item}" for item in access.get("issues") or ["not authorized"])
+        except Exception as exc:  # noqa: BLE001
+            issues.append(f"hidden replication access verification failed: {exc}")
+    if evidence_card.get("decision") == "promote" and not hidden_slice_id:
+        issues.append("promotion requires an authorized hidden replication slice")
     if evidence_card.get("decision") not in {"promote", "kill", "grey", "insufficient_evidence"}:
         issues.append("evidence_card has invalid decision")
     calibration = payloads.get("calibration") or {}

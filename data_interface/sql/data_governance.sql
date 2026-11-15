@@ -65,6 +65,34 @@ CREATE TABLE IF NOT EXISTS "data_lineage_edge" (
 ) TIMESTAMP(created_at) PARTITION BY YEAR WAL
 DEDUP UPSERT KEYS(created_at, edge_id);
 
+CREATE TABLE IF NOT EXISTS "data_hidden_slice" (
+    created_at    TIMESTAMP,
+    slice_id      SYMBOL,
+    dataset       SYMBOL,
+    snapshot_id   SYMBOL,
+    seed          INT,
+    fraction      DOUBLE,
+    window_start  TIMESTAMP,
+    window_end    TIMESTAMP,
+    policy_id     SYMBOL,
+    content_hash  SYMBOL,
+    status        SYMBOL
+) TIMESTAMP(created_at) PARTITION BY YEAR WAL
+DEDUP UPSERT KEYS(created_at, slice_id);
+
+CREATE TABLE IF NOT EXISTS "data_hidden_access_log" (
+    accessed_at  TIMESTAMP,
+    access_id    SYMBOL,
+    slice_id     SYMBOL,
+    actor        SYMBOL,
+    action       SYMBOL,
+    experiment_id SYMBOL,
+    status       SYMBOL,
+    result_hash  SYMBOL,
+    details      STRING
+) TIMESTAMP(accessed_at) PARTITION BY YEAR WAL
+DEDUP UPSERT KEYS(accessed_at, access_id);
+
 CREATE TABLE IF NOT EXISTS "data_access_policy" (
     updated_at   TIMESTAMP,
     policy_id    SYMBOL,

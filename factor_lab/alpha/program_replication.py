@@ -81,3 +81,42 @@ def replication_referee(
         "sign_consistency": bool(sign_consistent),
         "issues": issues,
     }
+
+
+def replication_referee_from_vault(
+    period_returns: Any,
+    *,
+    experiment_id: str,
+    hidden_slice_id: str,
+    actor: str = "hidden-replication-referee",
+    token: str | None = None,
+    horizon: int = 20,
+) -> dict[str, Any]:
+    """Evaluate a hidden slice through the access-controlled vault.
+
+    The caller receives aggregate hidden/visible metrics only.  The hidden
+    indices and hidden raw series are never returned; the vault writes an
+    access-log row that program audit verifies.
+    """
+    from data_interface.hidden_replication import HiddenReplicationVault
+
+    payload = HiddenReplicationVault().evaluate(
+        period_returns,
+        slice_id=hidden_slice_id,
+        actor=actor,
+        token=token,
+        experiment_id=experiment_id,
+        horizon=horizon,
+    )
+    return {
+        "schema": REPLICATION_SCHEMA,
+        "experiment_id": str(experiment_id),
+        "partition": "hidden",
+        "status": payload.get("status", "untested"),
+        "results": list(payload.get("results") or []),
+        "sign_consistency": bool(payload.get("sign_consistency")),
+        "hidden_slice_id": str(hidden_slice_id),
+        "access_id": payload.get("access_id"),
+        "actor": payload.get("actor", actor),
+        "source": "hidden-replication-vault",
+    }
