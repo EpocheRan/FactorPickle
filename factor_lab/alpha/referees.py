@@ -314,7 +314,21 @@ def identification_referee(
 
 
 def data_governance_referee(bundle: dict[str, Any], *, root: str | None = None) -> dict[str, Any]:
-    return validate_governance_bundle(bundle, root=root)
+    if root:
+        return validate_governance_bundle(bundle, root=root)
+    try:
+        from data_interface.governance_db import GovernanceRepository
+
+        return GovernanceRepository().validate_bundle(bundle)
+    except Exception as exc:  # noqa: BLE001 - DB unavailable is a governance failure
+        return {
+            "schema": "factor_lab.alpha.data_governance_report.v1",
+            "ok": False,
+            "issues": [f"DB governance repository unavailable: {exc}"],
+            "root": "db:questdb",
+            "bundle": dict(bundle),
+            "status": "fail",
+        }
 
 
 

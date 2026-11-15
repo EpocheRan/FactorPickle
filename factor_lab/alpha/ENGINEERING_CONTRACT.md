@@ -188,7 +188,10 @@ python -m factor_lab alpha calibration
 
 Platform data governance is a separate control plane: FactorLab consumes
 contracts, snapshots, universes, quality and lineage through `data_interface`;
-it does not define its own copies. See `docs/design/data_governance.md`.
+it does not define its own copies. The live control plane is created/backfilled
+with `python -m data_interface.governance_migration`; DB reads go through
+`data_interface.governance_db.GovernanceRepository`. See
+`docs/design/data_governance.md`.
 
 ## 4. Behavior is current-only
 

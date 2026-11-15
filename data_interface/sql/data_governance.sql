@@ -19,6 +19,15 @@ CREATE TABLE IF NOT EXISTS "data_contract" (
 ) TIMESTAMP(updated_at) PARTITION BY YEAR WAL
 DEDUP UPSERT KEYS(updated_at, contract_id, version);
 
+CREATE TABLE IF NOT EXISTS "data_universe_policy" (
+    updated_at   TIMESTAMP,
+    universe_id  SYMBOL,
+    name         STRING,
+    policy_json  STRING,
+    status       SYMBOL
+) TIMESTAMP(updated_at) PARTITION BY YEAR WAL
+DEDUP UPSERT KEYS(updated_at, universe_id);
+
 CREATE TABLE IF NOT EXISTS "dataset_snapshot" (
     created_at     TIMESTAMP,
     snapshot_id    SYMBOL,

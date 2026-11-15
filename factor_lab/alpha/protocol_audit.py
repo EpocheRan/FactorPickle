@@ -86,7 +86,7 @@ def _check_consistency(
     # Data governance must be a real pass, not a hand-written boolean.
     bundle = governance.get("bundle") if isinstance(governance, dict) else None
     if isinstance(bundle, dict):
-        governance_root = str(governance.get("root") or (config.LAB_ROOT / "alpha" / "data_governance"))
+        governance_root = str(governance.get("root") or "") or None
         check = data_governance_referee(bundle, root=governance_root)
         if not check.get("ok"):
             issues.extend(f"data governance: {item}" for item in check.get("issues") or ["failed"])

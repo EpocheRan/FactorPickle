@@ -235,7 +235,7 @@ def build_experiment_package(
         rival_results=rival_results,
         placebo_pvalue=placebo_pvalue,
     )
-    governance_root = str(governance_bundle.get("root") or (config.LAB_ROOT / "alpha" / "data_governance"))
+    governance_root = str(governance_bundle.get("root") or "") or None
     governance = data_governance_referee(governance_bundle, root=governance_root)
     if track == "deployment" and portfolio_returns is not None:
         portfolio_evidence = portfolio_referee(
@@ -319,7 +319,7 @@ def build_experiment_package(
         "ok": bool(governance.get("ok")),
         "issues": list(governance.get("issues") or []),
         "bundle": governance_bundle,
-        "root": governance_root,
+        **({"root": governance_root} if governance_root else {}),
     }
     portfolio_mandate = None
     if track == "deployment":

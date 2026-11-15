@@ -77,7 +77,10 @@ as the source of truth.
 ## Rules
 
 - Keep data access behind `data_interface`; Alpha loads panels through
-  `factor_lab.runtime.data_interface_adapter` and `panel_builder`. Data
+  `factor_lab.runtime.data_interface_adapter` and `panel_builder`. The platform
+  governance control plane is migrated with
+  `python -m data_interface.governance_migration`; the DB is the runtime
+  control plane and JSON is contract-as-code/evidence. Data
   governance is platform-owned: `basic_data_catalog` / `asset_catalog` are
   discovery surfaces; contracts, PIT, snapshots, quality, lineage, access and
   incidents live in the platform control plane. JSON contracts are

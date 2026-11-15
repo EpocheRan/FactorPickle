@@ -59,3 +59,22 @@ bundle invalidates the experiment for promotion.
 - A field without a contract cannot enter research, backtest or strategy.
 - Restatements and backfills require an incident record and impact analysis.
 - Hidden replication slices are separate from the locked forward holdout.
+
+
+## Live control plane
+
+The control-plane tables are migrated with:
+
+```powershell
+python -m data_interface.governance_migration
+```
+
+The migration is idempotent: it creates missing tables, backfills field
+contracts from `basic_data_catalog`, materialises domain snapshots and quality
+runs, writes lineage/access records and records a migration incident.
+
+`data_interface/governance_db.py` is the DB read path:
+`GovernanceRepository.validate_bundle` reads contracts, snapshots, universe
+policy, quality and lineage from QuestDB. Program audit/preflight use this
+repository when the bundle has no file root; tests and contract-as-code review
+can still use the file-backed path.
