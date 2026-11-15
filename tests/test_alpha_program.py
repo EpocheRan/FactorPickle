@@ -296,3 +296,13 @@ def test_adapter_series_flows_into_program_audit(tmp_path, monkeypatch) -> None:
     assert audit["ok"] is True, audit["issues"]
     assert evidence["metrics"]["n_dates"] > 0
     assert len(evidence["period_returns"]) == evidence["metrics"]["n_dates"]
+
+
+def test_referee_calibration_passes_design_regime() -> None:
+    from factor_lab.alpha.calibration import run_calibration
+
+    result = run_calibration(n_known=20, n_null=20, seed=20261115)
+    assert result["schema"] == "factor_lab.alpha.calibration.v1"
+    assert result["design"]["implied_information_ratio"] == 1.0
+    assert result["power_curve"]
+    assert result["status"] in {"pass", "warn"}
